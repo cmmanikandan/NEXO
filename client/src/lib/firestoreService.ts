@@ -146,6 +146,61 @@ export const firestoreService = {
   ): Promise<{ success: boolean; friendship?: Friendship }> {
     if (!firestore) {
       // Local fallback
+      const receiverId = acceptorProfile?.id;
+      if (receiverId) {
+        const cachedReqs = getLocalCache<FriendRequest[]>(`${LOCAL_REQUESTS_PREFIX}${receiverId}`) || [];
+        const req = cachedReqs.find((r) => r.id === requestId);
+        if (req) {
+          const senderId = req.senderId;
+          const senderProfile = req.sender || {
+            id: senderId,
+            anonymousNumber: 1000,
+            displayName: 'Friend',
+            avatarUrl: 'M1',
+            bio: '',
+            interests: [],
+          };
+          const now = Date.now();
+          const receiverFriendship: Friendship = {
+            id: `f_${receiverId}_${senderId}`,
+            userId: receiverId,
+            friendId: senderId,
+            friend: senderProfile,
+            status: 'active',
+            createdAt: new Date(now).toISOString(),
+          };
+          const senderFriendship: Friendship = {
+            id: `f_${senderId}_${receiverId}`,
+            userId: senderId,
+            friendId: receiverId,
+            friend: acceptorProfile,
+            status: 'active',
+            createdAt: new Date(now).toISOString(),
+          };
+
+          // Save to receiver's friends
+          const receiverFriends = getLocalCache<Friendship[]>(`${LOCAL_FRIENDS_PREFIX}${receiverId}`) || [];
+          setLocalCache(`${LOCAL_FRIENDS_PREFIX}${receiverId}`, [
+            receiverFriendship,
+            ...receiverFriends.filter((f) => f.friendId !== senderId),
+          ]);
+
+          // Save to sender's friends
+          const senderFriends = getLocalCache<Friendship[]>(`${LOCAL_FRIENDS_PREFIX}${senderId}`) || [];
+          setLocalCache(`${LOCAL_FRIENDS_PREFIX}${senderId}`, [
+            senderFriendship,
+            ...senderFriends.filter((f) => f.friendId !== receiverId),
+          ]);
+
+          // Remove request from pending
+          setLocalCache(
+            `${LOCAL_REQUESTS_PREFIX}${receiverId}`,
+            cachedReqs.filter((r) => r.id !== requestId)
+          );
+
+          return { success: true, friendship: receiverFriendship };
+        }
+      }
       return { success: true };
     }
 

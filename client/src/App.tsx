@@ -68,14 +68,42 @@ export const App: React.FC = () => {
     handlePartnerLeft,
   } = useChatStore();
 
-  // Friends store handlers
+  // Current user and friends store handlers
+  const user = useAuthStore((state) => state.user);
+  const friends = useFriendsStore((state) => state.friends);
   const {
     handleIncomingFriendMessage,
     handleFriendOnlineStatus,
     handleNewRequest,
     handleRequestAccepted,
     handleNewNotification,
+    subscribeToFriends,
+    subscribeToRequests,
+    watchFriendPresence,
+    fetchConversations,
   } = useFriendsStore();
+
+  // Global subscriptions: keep friends, pending requests, and conversations fresh everywhere
+  useEffect(() => {
+    if (!user?.id) return;
+    const unsubFriends = subscribeToFriends(user.id);
+    const unsubRequests = subscribeToRequests(user.id);
+    fetchConversations();
+
+    return () => {
+      unsubFriends();
+      unsubRequests();
+    };
+  }, [user?.id, subscribeToFriends, subscribeToRequests, fetchConversations]);
+
+  // Global presence monitoring for all friends
+  useEffect(() => {
+    if (!friends.length) return;
+    const cleanups = friends.map((f) => watchFriendPresence(f.friendId));
+    return () => {
+      cleanups.forEach((cleanup) => cleanup && cleanup());
+    };
+  }, [friends, watchFriendPresence]);
 
   // Navigation helpers fully synchronized with mobile browser history
   const navigateTab = (newTab: TabType) => {
@@ -164,19 +192,12 @@ export const App: React.FC = () => {
       handlePartnerTyping(data);
     });
 
-    socket.on('chat:partnerLeft', ({ reason }) => {
-      if (reason === 'next') {
-        // Partner clicked Next — instantly reset and go to matching.
-        useChatStore.getState().resetRandomChat();
-        setView('random_chat');
-      } else {
-        // Stranger disconnected/left — show "They left" and auto-find next
-        nexoToast.theyLeft();
-        setTimeout(() => {
-          useChatStore.getState().nextPerson();
-          setView('random_chat');
-        }, 1500);
-      }
+    socket.on('chat:partnerLeft', () => {
+      // Partner left or clicked Next — show toast and automatically find next match
+      nexoToast.theyLeft();
+      useChatStore.getState().resetRandomChat();
+      setView('random_chat');
+      socket.emit('match:start');
     });
 
     socket.on('friend:message', (msg) => {
@@ -325,12 +346,18 @@ export const App: React.FC = () => {
     );
   }
 
+  const renderFullPage = (content: React.ReactNode) => (
+    <div className="fixed inset-0 overflow-y-auto overscroll-contain bg-[#FAF8FC] dark:bg-[#0F0B12] z-20">
+      {content}
+    </div>
+  );
+
   if (view === 'edit_profile') {
-    return <EditProfilePage onBack={goBack} />;
+    return renderFullPage(<EditProfilePage onBack={goBack} />);
   }
 
   if (view === 'settings') {
-    return (
+    return renderFullPage(
       <SettingsPage
         onBack={goBack}
         onOpenPrivacy={() => navigateTo('privacy')}
@@ -345,7 +372,7 @@ export const App: React.FC = () => {
   }
 
   if (view === 'notifications') {
-    return (
+    return renderFullPage(
       <NotificationsPage
         onBack={goBack}
         onOpenFriends={() => navigateTab('friends')}
@@ -355,19 +382,19 @@ export const App: React.FC = () => {
   }
 
   if (view === 'privacy') {
-    return <PrivacyPage onBack={goBack} />;
+    return renderFullPage(<PrivacyPage onBack={goBack} />);
   }
 
   if (view === 'blocked_users') {
-    return <BlockedUsersPage onBack={goBack} />;
+    return renderFullPage(<BlockedUsersPage onBack={goBack} />);
   }
 
   if (view === 'terms') {
-    return <TermsPage onBack={goBack} />;
+    return renderFullPage(<TermsPage onBack={goBack} />);
   }
 
   if (view === 'safety_center') {
-    return (
+    return renderFullPage(
       <SafetyCenterPage
         onBack={goBack}
         onOpenGuidelines={() => navigateTo('guidelines')}
@@ -376,11 +403,11 @@ export const App: React.FC = () => {
   }
 
   if (view === 'guidelines') {
-    return <GuidelinesPage onBack={goBack} />;
+    return renderFullPage(<GuidelinesPage onBack={goBack} />);
   }
 
   if (view === 'help_support') {
-    return <HelpSupportPage onBack={goBack} />;
+    return renderFullPage(<HelpSupportPage onBack={goBack} />);
   }
 
   // Render tab content inside clean App Shell (without down nav)

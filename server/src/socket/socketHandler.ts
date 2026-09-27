@@ -5,7 +5,7 @@ import {
   PublicProfile,
   TemporaryMessage
 } from '@shared/types';
-import { matchmaker } from '../matchmaking/redisMatchmaker';
+import { matchmaker, QueuedUser } from '../matchmaking/redisMatchmaker';
 import { db } from '../database/db';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -138,48 +138,61 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
     // 6. Temporary Random Chat - NEXT PERSON
     socket.on('chat:next', ({ roomId }) => {
-      const userData = socketUserMap.get(socket.id);
-      if (!userData) return;
+      let userData = socketUserMap.get(socket.id);
+      if (!userData) {
+        // Fallback user identification
+        const fallbackUserId = `user_${socket.id.slice(0, 8)}`;
+        userData = {
+          userId: fallbackUserId,
+          profile: {
+            id: fallbackUserId,
+            anonymousNumber: Math.floor(1000 + Math.random() * 9000),
+            displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
+            avatarUrl: 'M1',
+            bio: 'Online & ready to chat',
+            interests: ['General'],
+          },
+        };
+        socketUserMap.set(socket.id, userData);
+        userSocketMap.set(userData.userId, socket.id);
+      }
 
-      // Find partner BEFORE leaving the room
-      const roomData = matchmaker.getRoomByUserId(userData.userId);
-      const partnerEntry = roomData
-        ? roomData.room.userA.userId === userData.userId
-          ? roomData.room.userB
-          : roomData.room.userA
-        : null;
-      const partnerSocketInstance = partnerEntry
-        ? io.sockets.sockets.get(partnerEntry.socketId)
-        : null;
+      // 1. Locate the room
+      const activeRoom = (roomId ? matchmaker.getRoom(roomId) : null) || matchmaker.getRoomByUserId(userData.userId)?.room;
+      const targetRoomId = roomId || (userData ? matchmaker.getRoomByUserId(userData.userId)?.roomId : null);
 
-      // Notify partner that this user skipped
-      socket.to(roomId).emit('chat:partnerLeft', { reason: 'next' });
+      let partnerUser: QueuedUser | null = null;
+      let partnerSocketId: string | null = null;
 
-      // Remove both users from the current room
-      matchmaker.leaveRoom(userData.userId);
-      socket.leave(roomId);
+      if (activeRoom) {
+        partnerUser = activeRoom.userA.userId === userData.userId ? activeRoom.userB : activeRoom.userA;
+        partnerSocketId = userSocketMap.get(partnerUser.userId) || partnerUser.socketId;
+      }
 
-      // --- Re-queue the user who clicked Next ---
-      socket.emit('match:searching');
-      const myMatch = matchmaker.enqueue({
-        userId: userData.userId,
-        socketId: socket.id,
-        profile: userData.profile,
-        joinedAt: Date.now(),
-      });
+      // 2. Destroy the active room
+      if (targetRoomId) {
+        matchmaker.destroyRoom(targetRoomId);
+        socket.leave(targetRoomId);
+        if (partnerSocketId) {
+          const pSocket = io.sockets.sockets.get(partnerSocketId);
+          if (pSocket) pSocket.leave(targetRoomId);
+        }
+        // Broadcast to room
+        socket.to(targetRoomId).emit('chat:partnerLeft', { reason: 'next' });
+      }
 
-      // --- Immediately re-queue the partner server-side too ---
-      if (partnerEntry && partnerSocketInstance) {
-        matchmaker.leaveRoom(partnerEntry.userId);
-        partnerSocketInstance.leave(roomId);
+      // 3. Directly notify partner socket so they NEVER get stuck
+      if (partnerSocketId) {
+        io.to(partnerSocketId).emit('chat:partnerLeft', { reason: 'next' });
+        io.to(partnerSocketId).emit('match:searching');
+      }
 
-        // Tell the partner's client to go to searching state immediately
-        partnerSocketInstance.emit('match:searching');
-
+      // 4. Re-queue partner automatically
+      if (partnerUser && partnerSocketId) {
         const partnerMatch = matchmaker.enqueue({
-          userId: partnerEntry.userId,
-          socketId: partnerEntry.socketId,
-          profile: partnerEntry.profile,
+          userId: partnerUser.userId,
+          socketId: partnerSocketId,
+          profile: partnerUser.profile,
           joinedAt: Date.now(),
         });
 
@@ -191,11 +204,18 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           if (pSocketB) pSocketB.join(pRoomId);
           io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
           io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
-          // If the user who clicked Next was matched with the partner here, avoid double-matching below
         }
       }
 
-      // Handle the match for the user who clicked Next (if not already matched above)
+      // 5. Re-queue the user who pressed NEXT PERSON
+      socket.emit('match:searching');
+      const myMatch = matchmaker.enqueue({
+        userId: userData.userId,
+        socketId: socket.id,
+        profile: userData.profile,
+        joinedAt: Date.now(),
+      });
+
       if (myMatch) {
         const { roomId: newRoomId, userA, userB } = myMatch;
         const sA = io.sockets.sockets.get(userA.socketId);
@@ -210,11 +230,28 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     // 7. Temporary Random Chat - LEAVE CHAT
     socket.on('chat:leave', ({ roomId }) => {
       const userData = socketUserMap.get(socket.id);
-      if (!userData) return;
+      const activeRoom = (roomId ? matchmaker.getRoom(roomId) : null) || (userData ? matchmaker.getRoomByUserId(userData.userId)?.room : null);
+      const targetRoomId = roomId || (userData ? matchmaker.getRoomByUserId(userData.userId)?.roomId : null);
 
-      socket.to(roomId).emit('chat:partnerLeft', { reason: 'left' });
-      matchmaker.leaveRoom(userData.userId);
-      socket.leave(roomId);
+      let partnerSocketId: string | null = null;
+      if (activeRoom && userData) {
+        const partnerUser = activeRoom.userA.userId === userData.userId ? activeRoom.userB : activeRoom.userA;
+        partnerSocketId = userSocketMap.get(partnerUser.userId) || partnerUser.socketId;
+      }
+
+      if (targetRoomId) {
+        matchmaker.destroyRoom(targetRoomId);
+        socket.leave(targetRoomId);
+        socket.to(targetRoomId).emit('chat:partnerLeft', { reason: 'left' });
+      }
+
+      if (partnerSocketId) {
+        io.to(partnerSocketId).emit('chat:partnerLeft', { reason: 'left' });
+      }
+
+      if (userData) {
+        matchmaker.leaveRoom(userData.userId);
+      }
     });
 
     // 8. Temporary Random Chat - Instant In-Chat Friend Request
@@ -396,6 +433,28 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const left = matchmaker.leaveRoom(userId);
         if (left) {
           io.to(left.roomId).emit('chat:partnerLeft', { reason: 'disconnected' });
+          const partnerSocketId = userSocketMap.get(left.partner.userId) || left.partner.socketId;
+          if (partnerSocketId) {
+            io.to(partnerSocketId).emit('chat:partnerLeft', { reason: 'disconnected' });
+            io.to(partnerSocketId).emit('match:searching');
+
+            const partnerMatch = matchmaker.enqueue({
+              userId: left.partner.userId,
+              socketId: partnerSocketId,
+              profile: left.partner.profile,
+              joinedAt: Date.now(),
+            });
+
+            if (partnerMatch) {
+              const { roomId: pRoomId, userA: pA, userB: pB } = partnerMatch;
+              const pSocketA = io.sockets.sockets.get(pA.socketId);
+              const pSocketB = io.sockets.sockets.get(pB.socketId);
+              if (pSocketA) pSocketA.join(pRoomId);
+              if (pSocketB) pSocketB.join(pRoomId);
+              io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
+              io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
+            }
+          }
         }
 
         matchmaker.setUserOffline(userId);

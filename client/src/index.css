@@ -42,11 +42,13 @@
     overscroll-behavior: none;
   }
 
-  /* Root div always fills the visual viewport */
+  /* Root div always fills the visual viewport and allows smooth vertical scrolling */
   #root {
     height: 100%;
     width: 100%;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* Prevent iOS auto-zoom when focusing small inputs */

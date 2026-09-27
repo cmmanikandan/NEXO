@@ -34,6 +34,15 @@ export function registerWithSocket(profile: UserProfile | null, token: string | 
   socket.emit('user:init', { token: token || 'anon', userProfile: publicProf });
 }
 
+// Auto re-register profile whenever socket connects/reconnects
+socket.on('connect', () => {
+  const currentUser = useAuthStore.getState().user;
+  const currentToken = useAuthStore.getState().token;
+  if (currentUser) {
+    registerWithSocket(currentUser, currentToken);
+  }
+});
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,

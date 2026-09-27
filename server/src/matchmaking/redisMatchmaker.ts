@@ -168,6 +168,19 @@ export class Matchmaker {
     return this.memoryQueue.length < prevLen;
   }
 
+  public getRoom(roomId: string): { userA: QueuedUser; userB: QueuedUser; startedAt: number } | null {
+    return this.memoryActiveRooms.get(roomId) || null;
+  }
+
+  public destroyRoom(roomId: string): { userA: QueuedUser; userB: QueuedUser } | null {
+    const room = this.memoryActiveRooms.get(roomId);
+    if (!room) return null;
+    this.memoryActiveRooms.delete(roomId);
+    this.userToRoom.delete(room.userA.userId);
+    this.userToRoom.delete(room.userB.userId);
+    return { userA: room.userA, userB: room.userB };
+  }
+
   public getRoomByUserId(userId: string): { roomId: string; room: { userA: QueuedUser; userB: QueuedUser; startedAt: number } } | null {
     const roomId = this.userToRoom.get(userId);
     if (!roomId) return null;
