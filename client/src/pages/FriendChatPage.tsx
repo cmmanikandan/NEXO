@@ -41,7 +41,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
   const [confirmModal, setConfirmModal] = useState<'remove' | 'block' | null>(null);
 
   // Keyboard-aware layout
-  const viewportHeight = useVisualViewport();
+  const viewport = useVisualViewport();
   const messageScrollRef = useRef<ChatMessageListHandle>(null);
 
   // Construct conversation ID
@@ -118,8 +118,12 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
 
   return (
     <div
-      className="fixed inset-x-0 top-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
-      style={{ height: `${viewportHeight}px` }}
+      className="fixed inset-x-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
+      style={{
+        top: `${viewport.offsetTop}px`,
+        height: `${viewport.height}px`,
+        maxHeight: `${viewport.height}px`,
+      }}
     >
       {/* Pinned Top Navigation Bar */}
       <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl border-b border-purple-100/70 dark:border-purple-950/60 shrink-0 z-30 safe-top">
@@ -249,6 +253,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
           placeholder={`Message ${friendship.friend.displayName}...`}
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
+          isKeyboardOpen={viewport.isKeyboardOpen}
         />
       </div>
 

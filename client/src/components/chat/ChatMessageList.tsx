@@ -30,15 +30,31 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Expose scrollToBottom to parent
+  // Expose scrollToBottom to parent — scrolls ONLY this message container, never the document
   useImperativeHandle(ref, () => ({
     scrollToBottom: (behavior: ScrollBehavior = 'smooth') => {
-      bottomRef.current?.scrollIntoView({ behavior });
+      const el = containerRef.current;
+      if (!el) return;
+      if (behavior === 'instant') {
+        el.scrollTop = el.scrollHeight;
+      } else {
+        el.scrollTo({
+          top: el.scrollHeight,
+          behavior: 'smooth',
+        });
+      }
     },
   }));
 
+  // Automatically scroll to bottom when new messages arrive without touching the window
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = containerRef.current;
+    if (!el) return;
+    requestAnimationFrame(() => {
+      if (containerRef.current) {
+        containerRef.current.scrollTop = containerRef.current.scrollHeight;
+      }
+    });
   }, [messages]);
 
   return (

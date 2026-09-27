@@ -45,8 +45,8 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
 
   const sendFriendRequest = useFriendsStore((state) => state.sendFriendRequest);
 
-  // Visual viewport height — tracks keyboard open/close on Android & iOS
-  const viewportHeight = useVisualViewport();
+  // Visual viewport state — tracks visible height, top offset, and keyboard state
+  const viewport = useVisualViewport();
   // Ref to scroll the message list to bottom when keyboard opens
   const messageScrollRef = useRef<ChatMessageListHandle>(null);
 
@@ -238,8 +238,12 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
 
   return (
     <div
-      className="fixed inset-x-0 top-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
-      style={{ height: `${viewportHeight}px` }}
+      className="fixed inset-x-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
+      style={{
+        top: `${viewport.offsetTop}px`,
+        height: `${viewport.height}px`,
+        maxHeight: `${viewport.height}px`,
+      }}
     >
       {/* Connection Quality Bar — only visible when poor/offline */}
       <ConnectionStatusBar quality={connectionQuality} />
@@ -425,6 +429,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
           disabled={status === 'partner_left'}
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
+          isKeyboardOpen={viewport.isKeyboardOpen}
         />
       </div>
 

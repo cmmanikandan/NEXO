@@ -10,6 +10,7 @@ interface ChatInputProps {
   disabled?: boolean;
   replyingTo?: MessageReply | null;
   onCancelReply?: () => void;
+  isKeyboardOpen?: boolean;
 }
 
 const COMMON_EMOJIS = ['👋', '😄', '✨', '🔥', '💜', '👀', '🎮', '🎧', '🚀', '💯'];
@@ -22,6 +23,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   disabled = false,
   replyingTo,
   onCancelReply,
+  isKeyboardOpen = false,
 }) => {
   const [text, setText] = useState('');
   const [showEmojis, setShowEmojis] = useState(false);
@@ -63,7 +65,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   };
 
   return (
-    <div className="relative bg-white dark:bg-[#18121C] border-t border-purple-100/70 dark:border-purple-950/60 safe-bottom shrink-0">
+    <div className={`relative bg-white dark:bg-[#18121C] border-t border-purple-100/70 dark:border-purple-950/60 shrink-0 ${isKeyboardOpen ? 'pb-2' : 'safe-bottom'}`}>
       {/* Active Reply Preview Bar */}
       {replyingTo && (
         <div className="flex items-center justify-between px-4 py-2 bg-purple-50/90 dark:bg-purple-950/50 border-b border-purple-100 dark:border-purple-900/40 text-xs animate-in slide-in-from-bottom-2 duration-150">

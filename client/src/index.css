@@ -17,9 +17,11 @@
     margin: 0;
     padding: 0;
     /* Prevent horizontal scroll on mobile */
-    overflow-x: hidden;
-    /* Use layout viewport height; JS will override inner containers via visualViewport */
+    overflow: hidden;
     height: 100%;
+    width: 100%;
+    position: fixed;
+    inset: 0;
   }
 
   body {
@@ -31,24 +33,24 @@
     text-rendering: optimizeLegibility;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    /* Lock body — never let page itself scroll behind keyboard */
+    /* Lock body — never let document scroll behind mobile keyboard */
     overflow: hidden;
-    overflow-x: hidden;
-    /* Fill the screen exactly */
     height: 100%;
     width: 100%;
     position: fixed;
+    inset: 0;
     /* Prevent iOS rubber-band bounce on body */
     overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
   }
 
-  /* Root div always fills the visual viewport and allows smooth vertical scrolling */
+  /* Root div locked to fixed viewport — all scrolling is handled by designated child containers */
   #root {
     height: 100%;
     width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
   }
 
   /* Prevent iOS auto-zoom when focusing small inputs */
