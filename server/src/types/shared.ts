@@ -1,0 +1,167 @@
+// NEXO Shared Types & Interfaces
+
+export type UserStatus = 'online' | 'offline' | 'matching' | 'in_chat';
+
+export interface UserProfile {
+  id: string; // Internal UUID
+  firebaseUid?: string; // Private, never exposed to other users
+  anonymousNumber: number; // e.g. 4821
+  displayName: string; // e.g. "Anonymous #4821"
+  avatarUrl: string; // Predefined SVG/vector avatar path or ID
+  bio: string; // Short bio
+  interests: string[]; // List of interest tags (e.g. ['Gaming', 'Music'])
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PublicProfile = Pick<UserProfile, 'id' | 'anonymousNumber' | 'displayName' | 'avatarUrl' | 'bio' | 'interests'>;
+
+export interface Friendship {
+  id: string;
+  userId: string;
+  friendId: string;
+  friend: PublicProfile;
+  status: 'active' | 'blocked';
+  createdAt: string;
+  lastMessage?: PersistentMessage;
+  unreadCount?: number;
+  isOnline?: boolean;
+}
+
+export interface FriendRequest {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  sender?: PublicProfile;
+  receiver?: PublicProfile;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: string;
+}
+
+// Temporary Random Chat Message (NEVER saved to permanent DB)
+export interface TemporaryMessage {
+  id: string;
+  roomId: string;
+  senderId: string;
+  content: string;
+  timestamp: number;
+}
+
+// Persistent Friend Chat Message (Saved to Supabase DB)
+export interface PersistentMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  receiverId: string;
+  content: string;
+  imageUrl?: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface Conversation {
+  id: string;
+  friend: PublicProfile;
+  lastMessage?: PersistentMessage;
+  unreadCount: number;
+  updatedAt: string;
+}
+
+export interface BlockedUser {
+  id: string;
+  blockerId: string;
+  blockedId: string;
+  blockedUser?: PublicProfile;
+  createdAt: string;
+}
+
+export type ReportReason =
+  | 'inappropriate_content'
+  | 'harassment'
+  | 'spam'
+  | 'scam'
+  | 'fake_profile'
+  | 'other';
+
+export interface UserReport {
+  id: string;
+  reporterId: string;
+  reportedId: string;
+  reason: ReportReason;
+  description?: string;
+  createdAt: string;
+  status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+}
+
+export interface NexoNotification {
+  id: string;
+  userId: string;
+  type: 'friend_request' | 'friend_accepted' | 'friend_message' | 'match_found';
+  title: string;
+  message: string;
+  data?: Record<string, any>;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface OnlineStats {
+  totalOnline: number;
+  inChat: number;
+  matching: number;
+}
+
+// Socket.IO Events Specification
+export interface ServerToClientEvents {
+  // Connection / Presence
+  'user:onlineCount': (stats: { count: number }) => void;
+
+  // Matchmaking
+  'match:searching': () => void;
+  'match:found': (data: { roomId: string; partner: PublicProfile }) => void;
+  'match:cancelled': () => void;
+  'match:error': (error: { message: string }) => void;
+
+  // Temporary Random Chat
+  'chat:message': (message: TemporaryMessage) => void;
+  'chat:typing': (data: { senderId: string; isTyping: boolean }) => void;
+  'chat:partnerLeft': (data: { reason: 'next' | 'disconnected' | 'left' }) => void;
+
+  // Friend persistent Chat
+  'friend:message': (message: PersistentMessage) => void;
+  'friend:typing': (data: { senderId: string; conversationId: string; isTyping: boolean }) => void;
+  'friend:onlineStatus': (data: { userId: string; isOnline: boolean }) => void;
+
+  // Friend Requests
+  'friend:requestReceived': (request: FriendRequest) => void;
+  'friend:requestAccepted': (data: { friendship: Friendship; partner: PublicProfile }) => void;
+  'friend:requestDeclined': (data: { requestId: string }) => void;
+
+  // General Notification
+  'notification:new': (notification: NexoNotification) => void;
+}
+
+export interface ClientToServerEvents {
+  // Auth & Connection Handshake
+  'user:init': (data: { token?: string; userProfile: PublicProfile }) => void;
+
+  // Matchmaking
+  'match:start': () => void;
+  'match:cancel': () => void;
+
+  // Temporary Random Chat
+  'chat:send': (data: { roomId: string; content: string }) => void;
+  'chat:typing': (data: { roomId: string; isTyping: boolean }) => void;
+  'chat:next': (data: { roomId: string }) => void;
+  'chat:leave': (data: { roomId: string }) => void;
+
+  // Friend Real-Time Chat
+  'friend:send': (data: { receiverId: string; content: string; conversationId?: string }) => void;
+  'friend:typing': (data: { receiverId: string; conversationId: string; isTyping: boolean }) => void;
+
+  // Friend Requests (in-chat or outside)
+  'friend:sendRequest': (data: { targetUserId: string }) => void;
+  'friend:respondRequest': (data: { requestId: string; accept: boolean }) => void;
+
+  // Blocking / Reporting real-time trigger
+  'user:block': (data: { targetUserId: string; currentRoomId?: string }) => void;
+}
