@@ -37,17 +37,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
 
       {/* Center 3D Brand Presentation */}
       <div className="flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500 relative">
-        <div className="relative flex items-center justify-center mb-6">
-          <div className="absolute w-44 h-44 rounded-full border border-purple-300/40 dark:border-purple-800/40 animate-spin [animation-duration:14s]" />
-          <div className="absolute w-36 h-36 rounded-full border border-teal-300/30 dark:border-teal-700/30 animate-spin [animation-duration:10s] [animation-direction:reverse]" />
+        <div className="relative flex items-center justify-center mb-4">
+          <div className="absolute w-40 h-40 rounded-full border border-purple-300/30 dark:border-purple-800/30 animate-spin [animation-duration:14s]" />
+          <div className="absolute w-32 h-32 rounded-full border border-teal-300/20 dark:border-teal-700/20 animate-spin [animation-duration:10s] [animation-direction:reverse]" />
           
-          <div className="p-6 rounded-[36px] bg-white/80 dark:bg-[#18121C]/80 backdrop-blur-2xl border-2 border-purple-100/80 dark:border-purple-900/60 shadow-2xl shadow-purple-950/20">
+          <div className="relative flex items-center justify-center p-1">
             <NexoLogo size="xl" showWordmark={false} pulse={false} />
           </div>
         </div>
 
         <h1
-          className="text-5xl font-black font-sans tracking-tight bg-gradient-to-r from-[#5B1B66] via-[#7B2B88] to-[#8B3FA3] dark:from-[#FFFFFF] dark:via-[#F1E8F7] dark:to-[#C084FC] bg-clip-text text-transparent mb-2.5 select-none"
+          className="text-4xl sm:text-5xl font-black font-sans tracking-tight bg-gradient-to-r from-[#5B1B66] via-[#7B2B88] to-[#8B3FA3] dark:from-[#FFFFFF] dark:via-[#F1E8F7] dark:to-[#C084FC] bg-clip-text text-transparent mb-2 select-none"
           style={{ letterSpacing: '-0.04em' }}
         >
           NEXO

@@ -18,6 +18,22 @@ interface AuthState {
   setOnlineCount: (count: number) => void;
 }
 
+export function registerWithSocket(profile: UserProfile | null, token: string | null) {
+  if (!profile) return;
+  if (!socket.connected) {
+    socket.connect();
+  }
+  const publicProf: PublicProfile = {
+    id: profile.id,
+    anonymousNumber: profile.anonymousNumber,
+    displayName: profile.displayName,
+    avatarUrl: profile.avatarUrl,
+    bio: profile.bio,
+    interests: profile.interests,
+  };
+  socket.emit('user:init', { token: token || 'anon', userProfile: publicProf });
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
@@ -58,28 +74,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isInitialized: true,
       });
 
-      // 3. Connect Socket.IO
-      if (!socket.connected) {
-        socket.connect();
-      }
-
-      const publicProf: PublicProfile = {
-        id: profile.id,
-        anonymousNumber: profile.anonymousNumber,
-        displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl,
-        bio: profile.bio,
-        interests: profile.interests,
-      };
-
-      socket.emit('user:init', { token, userProfile: publicProf });
-
-      // Listen for global online count
-      socket.off('user:onlineCount');
-      socket.on('user:onlineCount', ({ count }) => {
-        set({ onlineCount: count });
-      });
-
+      // 3. Connect & Register with Socket.IO
+      registerWithSocket(profile, token);
     } catch (err) {
       console.error('Failed to initialize NEXO auth session:', err);
       // Graceful fallback for mock local experience
@@ -107,6 +103,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false,
         isInitialized: true,
       });
+
+      // Ensure socket is connected and registered even in fallback mode
+      registerWithSocket(fallbackUser, 'local-demo-token');
     }
   },
 
@@ -159,3 +158,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   setOnlineCount: (count: number) => set({ onlineCount: count }),
 }));
+
+// Auto-register on socket connection or reconnection
+socket.on('connect', () => {
+  const state = useAuthStore.getState();
+  if (state.user) {
+    registerWithSocket(state.user, state.token);
+  }
+});
+
+// Always listen for real-time online people count
+socket.on('user:onlineCount', ({ count }) => {
+  useAuthStore.setState({ onlineCount: count });
+});
+

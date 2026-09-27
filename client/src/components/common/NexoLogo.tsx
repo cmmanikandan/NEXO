@@ -17,24 +17,21 @@ export const NexoLogo: React.FC<NexoLogoProps> = ({
   variant = 'default',
 }) => {
   const sizeMap = {
-    sm: { icon: 'w-7 h-7', text: 'text-xl font-black tracking-tight' },
-    md: { icon: 'w-10 h-10', text: 'text-2xl font-black tracking-tight' },
-    lg: { icon: 'w-16 h-16', text: 'text-3xl font-black tracking-tight' },
-    xl: { icon: 'w-24 h-24', text: 'text-5xl font-black tracking-tight' },
+    sm: { icon: 'w-7 h-7 sm:w-8 sm:h-8', text: 'text-xl sm:text-2xl font-black tracking-tight', gap: 'gap-1.5' },
+    md: { icon: 'w-10 h-10', text: 'text-2xl font-black tracking-tight', gap: 'gap-2' },
+    lg: { icon: 'w-16 h-16', text: 'text-4xl font-black tracking-tight', gap: 'gap-2.5' },
+    xl: { icon: 'w-24 h-24', text: 'text-5xl font-black tracking-tight', gap: 'gap-3' },
   };
 
   return (
-    <div className={cn('inline-flex items-center gap-2.5', className)}>
+    <div className={cn('inline-flex items-center', sizeMap[size].gap, className)}>
       {/* Connected Emblem */}
       <div className={cn('relative flex items-center justify-center shrink-0', pulse && 'animate-pulse')}>
-        {/* Subtle Ambient Glow */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-[#8B3FA3]/50 to-[#20C997]/30 blur-md opacity-40 -z-10" />
-
         <img
           src="/logo.png"
           alt="NEXO"
           className={cn(
-            'object-contain rounded-2xl select-none pointer-events-none drop-shadow-md',
+            'object-contain select-none pointer-events-none transition-all',
             sizeMap[size].icon
           )}
           onError={(e) => {

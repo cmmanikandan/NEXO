@@ -4,6 +4,7 @@ import { useChatStore } from './store/useChatStore';
 import { useFriendsStore } from './store/useFriendsStore';
 import { socket } from './lib/socket';
 import { Friendship } from '@shared/types';
+import { sendPushNotification, requestNotificationPermission } from './lib/notifications';
 
 // Layout
 import { DesktopSidebar, TabType } from './components/layout/DesktopSidebar';
@@ -136,6 +137,9 @@ export const App: React.FC = () => {
 
     socket.on('match:found', (data) => {
       handleMatchFound(data);
+      sendPushNotification('Partner Found! ⚡', {
+        body: `You are connected with ${data.partner?.displayName || 'a stranger'}. Say hi!`,
+      });
       setView('random_chat');
     });
 
@@ -145,6 +149,11 @@ export const App: React.FC = () => {
 
     socket.on('chat:message', (msg) => {
       handleIncomingMessage(msg);
+      if (document.hidden) {
+        sendPushNotification('New Message 💬', {
+          body: msg.content,
+        });
+      }
     });
 
     socket.on('chat:typing', (data) => {
@@ -157,6 +166,9 @@ export const App: React.FC = () => {
 
     socket.on('friend:message', (msg) => {
       handleIncomingFriendMessage(msg);
+      sendPushNotification('Friend Message 💬', {
+        body: msg.content,
+      });
     });
 
     socket.on('friend:onlineStatus', ({ userId, isOnline }) => {
@@ -165,14 +177,23 @@ export const App: React.FC = () => {
 
     socket.on('friend:requestReceived', (req) => {
       handleNewRequest(req);
+      sendPushNotification('New Friend Request 👋', {
+        body: `${req.sender?.displayName || 'Someone'} sent you a friend request`,
+      });
     });
 
     socket.on('friend:requestAccepted', ({ friendship }) => {
       handleRequestAccepted(friendship);
+      sendPushNotification('Friend Request Accepted! 🎉', {
+        body: 'You are now friends and can message anytime.',
+      });
     });
 
     socket.on('notification:new', (notif) => {
       handleNewNotification(notif);
+      sendPushNotification(notif.title, {
+        body: notif.message,
+      });
     });
 
     return () => {

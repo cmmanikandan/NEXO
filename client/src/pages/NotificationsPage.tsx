@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
-import { ArrowLeft, Bell, UserPlus, CheckCircle, MessageSquare, Zap } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Bell, UserPlus, CheckCircle, MessageSquare, Zap, BellRing, Sparkles } from 'lucide-react';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { EmptyState } from '../components/common/EmptyState';
 import { formatTime } from '../lib/utils';
 import { NexoNotification } from '@shared/types';
+import { requestNotificationPermission, getNotificationPermission, isNotificationSupported } from '../lib/notifications';
 
 interface NotificationsPageProps {
   onBack: () => void;
@@ -17,10 +18,19 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   onOpenChats,
 }) => {
   const { notifications, fetchNotifications, markNotificationRead } = useFriendsStore();
+  const [permission, setPermission] = useState<NotificationPermission>('default');
 
   useEffect(() => {
     fetchNotifications();
+    if (isNotificationSupported()) {
+      setPermission(getNotificationPermission());
+    }
   }, [fetchNotifications]);
+
+  const handleEnablePush = async () => {
+    const res = await requestNotificationPermission();
+    setPermission(res);
+  };
 
   const getIcon = (type: NexoNotification['type']) => {
     switch (type) {
@@ -61,6 +71,32 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
         </h1>
         <div className="w-8" />
       </div>
+
+      {/* Push Notification Enable Banner */}
+      {permission !== 'granted' && isNotificationSupported() && (
+        <div className="mb-4 p-4 rounded-nexo-card bg-gradient-to-r from-purple-900/10 via-purple-600/10 to-[#20C997]/10 dark:from-purple-950/40 dark:to-teal-950/30 border border-purple-200/80 dark:border-purple-800/60 shadow-sm flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-[#5B1B66] text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-950/20">
+              <BellRing className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#17131A] dark:text-white flex items-center gap-1.5">
+                Enable Push Alerts
+                <Sparkles className="w-3.5 h-3.5 text-yellow-500" />
+              </h3>
+              <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">
+                Get instant alerts for messages, friend requests & matches.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleEnablePush}
+            className="px-3.5 py-1.5 rounded-full bg-[#5B1B66] dark:bg-[#8B3FA3] text-white text-xs font-bold shrink-0 hover:opacity-90 transition-opacity btn-press shadow-sm"
+          >
+            Allow
+          </button>
+        </div>
+      )}
 
       <div className="space-y-2.5">
         {notifications.length === 0 ? (

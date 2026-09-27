@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { PublicProfile, TemporaryMessage } from '@shared/types';
 import { socket } from '../lib/socket';
+import { useAuthStore, registerWithSocket } from './useAuthStore';
 
 export type RandomChatStatus = 'idle' | 'matching' | 'in_chat' | 'partner_left';
 
@@ -45,6 +46,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
       isPartnerTyping: false,
       partnerLeftReason: null,
     });
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+    const userState = useAuthStore.getState();
+    if (userState.user) {
+      registerWithSocket(userState.user, userState.token);
+    }
+
     socket.emit('match:start');
   },
 

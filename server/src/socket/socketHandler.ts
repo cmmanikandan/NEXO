@@ -13,13 +13,22 @@ const userSocketMap = new Map<string, string>();
 const socketUserMap = new Map<string, { userId: string; profile: PublicProfile }>();
 
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
-  setInterval(() => {
-    const count = matchmaker.getOnlineCount();
+  const getAccurateOnlineCount = () => {
+    const clientsCount = io.engine?.clientsCount || io.sockets.sockets.size || 0;
+    const matchmakerCount = matchmaker.getOnlineCount();
+    return Math.max(1, clientsCount, matchmakerCount);
+  };
+
+  const broadcastOnlineCount = () => {
+    const count = getAccurateOnlineCount();
     io.emit('user:onlineCount', { count });
-  }, 10000);
+  };
+
+  setInterval(broadcastOnlineCount, 5000);
 
   io.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>) => {
-    socket.emit('user:onlineCount', { count: matchmaker.getOnlineCount() });
+    socket.emit('user:onlineCount', { count: getAccurateOnlineCount() });
+    broadcastOnlineCount();
 
     // 1. Initial Handshake & User registration
     socket.on('user:init', ({ userProfile }) => {
@@ -31,12 +40,27 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
       matchmaker.setUserOnline(userId, socket.id, userProfile);
       socket.broadcast.emit('friend:onlineStatus', { userId, isOnline: true });
+      broadcastOnlineCount();
     });
 
     // 2. Start Matchmaking Queue
     socket.on('match:start', () => {
-      const userData = socketUserMap.get(socket.id);
-      if (!userData) return;
+      let userData = socketUserMap.get(socket.id);
+      if (!userData) {
+        const fallbackUserId = `user_${socket.id.slice(0, 8)}`;
+        const fallbackProfile: PublicProfile = {
+          id: fallbackUserId,
+          anonymousNumber: Math.floor(1000 + Math.random() * 9000),
+          displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
+          avatarUrl: 'M1',
+          bio: 'Online & ready to chat',
+          interests: ['General'],
+        };
+        userData = { userId: fallbackUserId, profile: fallbackProfile };
+        userSocketMap.set(fallbackUserId, socket.id);
+        socketUserMap.set(socket.id, userData);
+        matchmaker.setUserOnline(fallbackUserId, socket.id, fallbackProfile);
+      }
 
       const { userId, profile } = userData;
       socket.emit('match:searching');
@@ -265,6 +289,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
         socket.broadcast.emit('friend:onlineStatus', { userId, isOnline: false });
       }
+      broadcastOnlineCount();
     });
   });
 }
