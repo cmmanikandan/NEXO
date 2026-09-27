@@ -68,6 +68,9 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
         bio: bio.trim(),
         interests: selectedInterests,
       });
+      if (user?.id) {
+        localStorage.setItem(`nexo_wizard_completed_${user.id}`, 'true');
+      }
       localStorage.setItem('nexo_wizard_completed', 'true');
       setIsSaving(false);
       onComplete();

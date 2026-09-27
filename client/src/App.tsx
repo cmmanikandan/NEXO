@@ -146,13 +146,16 @@ export const App: React.FC = () => {
     handleNewNotification,
   ]);
 
-  // Handle splash loaded
+  // Handle splash loaded - Never re-prompt if already completed
   const handleSplashLoaded = () => {
-    const wizardDone = localStorage.getItem('nexo_wizard_completed') === 'true';
+    const userId = useAuthStore.getState().user?.id || '';
+    const userWizardDone =
+      localStorage.getItem(`nexo_wizard_completed_${userId}`) === 'true' ||
+      localStorage.getItem('nexo_wizard_completed') === 'true';
 
     if (!hasCompletedOnboarding) {
       setView('onboarding');
-    } else if (!wizardDone) {
+    } else if (!userWizardDone) {
       setView('profile_wizard');
     } else {
       setView('main');

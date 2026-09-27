@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { NexoLogo } from '../components/common/NexoLogo';
 import { useAuthStore } from '../store/useAuthStore';
 import { Sparkles, ShieldCheck } from 'lucide-react';
@@ -9,39 +9,27 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
   const initAuth = useAuthStore((state) => state.initAuth);
-  const [progress, setProgress] = useState(15);
 
   useEffect(() => {
-    let pTimer: ReturnType<typeof setInterval>;
     let finishTimer: ReturnType<typeof setTimeout>;
 
     const run = async () => {
-      pTimer = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 90) return 90;
-          return prev + 18;
-        });
-      }, 200);
-
       await initAuth();
-      setProgress(100);
-
       finishTimer = setTimeout(() => {
         onLoaded();
-      }, 1200);
+      }, 1400);
     };
 
     run();
 
     return () => {
-      clearInterval(pTimer);
       clearTimeout(finishTimer);
     };
   }, [initAuth, onLoaded]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-between p-8 bg-[#FAF8FC] dark:bg-[#0F0B12] transition-colors overflow-hidden">
-      {/* Dynamic 3D ambient glows */}
+      {/* 3D ambient glows */}
       <div className="absolute top-1/4 -left-20 w-80 h-80 rounded-full bg-gradient-to-tr from-[#8B3FA3]/25 to-[#20C997]/20 blur-3xl -z-10 animate-pulse [animation-duration:4s]" />
       <div className="absolute bottom-1/4 -right-20 w-80 h-80 rounded-full bg-gradient-to-tr from-[#5B1B66]/30 to-[#8B3FA3]/20 blur-3xl -z-10 animate-pulse [animation-duration:5s]" />
 
@@ -49,7 +37,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
 
       {/* Center 3D Brand Presentation */}
       <div className="flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500 relative">
-        {/* Orbital holographic rings */}
         <div className="relative flex items-center justify-center mb-6">
           <div className="absolute w-44 h-44 rounded-full border border-purple-300/40 dark:border-purple-800/40 animate-spin [animation-duration:12s]" />
           <div className="absolute w-36 h-36 rounded-full border border-teal-300/30 dark:border-teal-700/30 animate-spin [animation-duration:8s] [animation-direction:reverse]" />
@@ -69,18 +56,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
         </div>
       </div>
 
-      {/* Progress & Live Session Status */}
-      <div className="w-full max-w-xs flex flex-col items-center gap-3 safe-bottom">
-        <div className="w-full h-1.5 rounded-full bg-purple-100 dark:bg-purple-950/60 overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-[#5B1B66] via-[#8B3FA3] to-[#20C997] transition-all duration-300 rounded-full"
-            style={{ width: `${progress}%` }}
-          />
+      {/* Circle / Dot Loader (No progress bar) */}
+      <div className="flex flex-col items-center gap-3 safe-bottom">
+        {/* Animated Bouncing Dots & Spinning Circle */}
+        <div className="flex items-center gap-2">
+          <span className="w-3 h-3 rounded-full bg-[#5B1B66] dark:bg-[#C084FC] animate-bounce [animation-delay:-0.3s]" />
+          <span className="w-3 h-3 rounded-full bg-[#8B3FA3] dark:bg-[#A855C7] animate-bounce [animation-delay:-0.15s]" />
+          <span className="w-3 h-3 rounded-full bg-[#20C997] animate-bounce" />
         </div>
 
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0]">
           <ShieldCheck className="w-3.5 h-3.5 text-[#20C997]" />
-          <span>Securing private anonymous token</span>
+          <span>Anonymous & Encrypted</span>
         </div>
       </div>
     </div>
