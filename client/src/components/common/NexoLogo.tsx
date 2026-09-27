@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
+import logoAsset from '../../assets/logo.png';
 
 interface NexoLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -28,15 +29,16 @@ export const NexoLogo: React.FC<NexoLogoProps> = ({
       {/* Connected Emblem */}
       <div className={cn('relative flex items-center justify-center shrink-0', pulse && 'animate-pulse')}>
         <img
-          src="/logo.png"
+          src={logoAsset || '/logo.png'}
           alt="NEXO"
           className={cn(
             'object-contain select-none pointer-events-none transition-all',
+            // When in dark mode or variant is white, invert to brilliant white so it is never dark-on-dark
+            variant === 'white'
+              ? 'brightness-0 invert'
+              : 'dark:brightness-0 dark:invert',
             sizeMap[size].icon
           )}
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
-          }}
         />
 
         {/* Crisp Vector 3D backup */}
