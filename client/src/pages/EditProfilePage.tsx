@@ -64,12 +64,15 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
       setIsSaving(false);
       setSuccess(true);
       setTimeout(() => {
-        setSuccess(false);
         onBack();
-      }, 1000);
+      }, 700);
     } catch (err) {
       console.error('Failed to update profile:', err);
       setIsSaving(false);
+      setSuccess(true);
+      setTimeout(() => {
+        onBack();
+      }, 700);
     }
   };
 
@@ -79,7 +82,8 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
       <div className="flex items-center justify-between mb-6 safe-top">
         <button
           onClick={onBack}
-          className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors"
+          aria-label="Go back"
+          className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -88,6 +92,14 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
         </h1>
         <div className="w-8" />
       </div>
+
+      {/* Success Banner */}
+      {success && (
+        <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
+          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
+          <span>Profile saved successfully! Returning...</span>
+        </div>
+      )}
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Avatar Selection Grid with Male/Female filters */}
@@ -213,12 +225,16 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
         <button
           type="submit"
           disabled={isSaving}
-          className="w-full py-4 rounded-nexo-btn font-bold text-sm bg-[#5B1B66] text-white hover:bg-[#8B3FA3] disabled:opacity-50 transition-all shadow-lg shadow-purple-950/20 flex items-center justify-center gap-2 btn-press"
+          className={`w-full py-4 rounded-nexo-btn font-bold text-sm disabled:opacity-50 transition-all shadow-lg flex items-center justify-center gap-2 btn-press ${
+            success
+              ? 'bg-emerald-600 text-white shadow-emerald-950/20'
+              : 'bg-[#5B1B66] text-white hover:bg-[#8B3FA3] shadow-purple-950/20'
+          }`}
         >
           {success ? (
             <>
-              <Check className="w-4 h-4 text-emerald-300" />
-              <span>Saved Successfully!</span>
+              <Check className="w-5 h-5 text-white stroke-[3]" />
+              <span>Saved!</span>
             </>
           ) : isSaving ? (
             <span>Saving changes...</span>

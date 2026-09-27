@@ -52,7 +52,6 @@ export const App: React.FC = () => {
   const hasCompletedOnboarding = useAuthStore((state) => state.hasCompletedOnboarding);
 
   const [view, setView] = useState<ViewType>('splash');
-  const [viewHistory, setViewHistory] = useState<ViewType[]>([]);
   const [currentTab, setCurrentTab] = useState<TabType>('home');
   const [activeFriendship, setActiveFriendship] = useState<Friendship | null>(null);
 
@@ -75,50 +74,59 @@ export const App: React.FC = () => {
     handleNewNotification,
   } = useFriendsStore();
 
-  // Navigation helpers supporting mobile hardware back & browser popstate
+  // Navigation helpers fully synchronized with mobile browser history
+  const navigateTab = (newTab: TabType) => {
+    if (newTab === currentTab && view === 'main') return;
+    window.history.pushState({ tab: newTab, view: 'main' }, '');
+    setCurrentTab(newTab);
+    setView('main');
+  };
+
   const navigateTo = (nextView: ViewType) => {
-    setView((current) => {
-      setViewHistory((prev) => [...prev, current]);
-      window.history.pushState({ nexoNav: true, view: nextView }, '');
-      return nextView;
-    });
+    window.history.pushState({ tab: currentTab, view: nextView }, '');
+    setView(nextView);
   };
 
   const goBack = () => {
-    if (window.history.state?.nexoNav) {
+    if (window.history.length > 1) {
       window.history.back();
     } else {
-      setViewHistory((prev) => {
-        if (prev.length > 0) {
-          const lastView = prev[prev.length - 1];
-          setView(lastView);
-          return prev.slice(0, -1);
-        } else {
-          setView('main');
-          return [];
-        }
-      });
+      if (view !== 'main') {
+        setView('main');
+      } else if (currentTab !== 'home') {
+        setCurrentTab('home');
+      }
     }
   };
 
-  // Popstate listener for mobile back gestures and browser back buttons
+  // Popstate listener for mobile hardware back button and swipe back gesture
   useEffect(() => {
-    const handlePopState = () => {
-      setViewHistory((prev) => {
-        if (prev.length > 0) {
-          const lastView = prev[prev.length - 1];
-          setView(lastView);
-          return prev.slice(0, -1);
-        } else {
-          setView('main');
-          return [];
+    // Initial baseline state
+    if (!window.history.state) {
+      window.history.replaceState({ tab: 'home', view: 'main' }, '');
+    }
+
+    const handlePopState = (e: PopStateEvent) => {
+      // If user was matching when pressing back, cancel searching
+      if (useChatStore.getState().status === 'matching') {
+        cancelMatching();
+      }
+
+      if (e.state && e.state.view) {
+        setView(e.state.view);
+        if (e.state.tab) {
+          setCurrentTab(e.state.tab);
         }
-      });
+      } else {
+        // Fallback to home dashboard
+        setView('main');
+        setCurrentTab('home');
+      }
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [cancelMatching]);
 
   // Bind Socket.IO Events
   useEffect(() => {
@@ -210,12 +218,12 @@ export const App: React.FC = () => {
 
   const handleStartMatching = () => {
     startMatching();
-    setView('matching');
+    navigateTo('matching');
   };
 
   const handleCancelMatching = () => {
     cancelMatching();
-    setView('main');
+    goBack();
   };
 
   const handleOpenFriendChat = (friendship: Friendship) => {
@@ -245,7 +253,7 @@ export const App: React.FC = () => {
       <RandomChatPage
         onReturnHome={() => {
           setView('main');
-          setViewHistory([]);
+          setCurrentTab('home');
         }}
       />
     );
@@ -258,7 +266,7 @@ export const App: React.FC = () => {
         onBack={goBack}
         onBlockFriend={() => {
           setView('main');
-          setViewHistory([]);
+          setCurrentTab('friends');
         }}
       />
     );
@@ -287,16 +295,8 @@ export const App: React.FC = () => {
     return (
       <NotificationsPage
         onBack={goBack}
-        onOpenFriends={() => {
-          setCurrentTab('friends');
-          setView('main');
-          setViewHistory([]);
-        }}
-        onOpenChats={() => {
-          setCurrentTab('chats');
-          setView('main');
-          setViewHistory([]);
-        }}
+        onOpenFriends={() => navigateTab('friends')}
+        onOpenChats={() => navigateTab('chats')}
       />
     );
   }
@@ -337,9 +337,9 @@ export const App: React.FC = () => {
         return (
           <HomePage
             onStartMatching={handleStartMatching}
-            onOpenFriends={() => setCurrentTab('friends')}
-            onOpenChats={() => setCurrentTab('chats')}
-            onOpenProfile={() => setCurrentTab('profile')}
+            onOpenFriends={() => navigateTab('friends')}
+            onOpenChats={() => navigateTab('chats')}
+            onOpenProfile={() => navigateTab('profile')}
           />
         );
       case 'friends':
@@ -359,6 +359,7 @@ export const App: React.FC = () => {
       case 'profile':
         return (
           <ProfilePage
+            onBack={() => navigateTab('home')}
             onEditProfile={() => navigateTo('edit_profile')}
             onOpenSettings={() => navigateTo('settings')}
           />
@@ -373,14 +374,14 @@ export const App: React.FC = () => {
       {/* Mobile Top Header (No bottom nav) */}
       <TopMobileHeader
         currentTab={currentTab}
-        onTabChange={(tab) => setCurrentTab(tab)}
+        onTabChange={(tab) => navigateTab(tab)}
         onOpenNotifications={() => navigateTo('notifications')}
       />
 
       {/* Desktop Responsive Sidebar */}
       <DesktopSidebar
         currentTab={currentTab}
-        onTabChange={(tab) => setCurrentTab(tab)}
+        onTabChange={(tab) => navigateTab(tab)}
         onOpenNotifications={() => navigateTo('notifications')}
       />
 

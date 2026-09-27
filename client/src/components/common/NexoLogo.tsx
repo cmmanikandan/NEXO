@@ -17,26 +17,25 @@ export const NexoLogo: React.FC<NexoLogoProps> = ({
   variant = 'default',
 }) => {
   const sizeMap = {
-    sm: { icon: 'w-7 h-7', text: 'text-xl tracking-tight' },
+    sm: { icon: 'w-7 h-7', text: 'text-xl font-black tracking-tight' },
     md: { icon: 'w-10 h-10', text: 'text-2xl font-black tracking-tight' },
     lg: { icon: 'w-16 h-16', text: 'text-3xl font-black tracking-tight' },
     xl: { icon: 'w-24 h-24', text: 'text-5xl font-black tracking-tight' },
   };
 
   return (
-    <div className={cn('inline-flex items-center gap-3', className)}>
-      {/* 3D Glowing Connected Node Emblem */}
+    <div className={cn('inline-flex items-center gap-2.5', className)}>
+      {/* Connected Emblem */}
       <div className={cn('relative flex items-center justify-center shrink-0', pulse && 'animate-pulse')}>
-        {/* Ambient glow */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-[#8B3FA3] to-[#20C997] blur-md opacity-40 -z-10" />
+        {/* Subtle Ambient Glow */}
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-[#8B3FA3]/50 to-[#20C997]/30 blur-md opacity-40 -z-10" />
 
         <img
           src="/logo.png"
           alt="NEXO"
           className={cn(
-            'object-contain rounded-2xl select-none pointer-events-none drop-shadow-md transition-transform',
-            sizeMap[size].icon,
-            pulse && 'scale-105'
+            'object-contain rounded-2xl select-none pointer-events-none drop-shadow-md',
+            sizeMap[size].icon
           )}
           onError={(e) => {
             e.currentTarget.style.display = 'none';
@@ -75,13 +74,13 @@ export const NexoLogo: React.FC<NexoLogoProps> = ({
         <div className="flex flex-col">
           <span
             className={cn(
-              'font-black select-none leading-none',
+              'font-black select-none leading-none tracking-tight font-sans',
               sizeMap[size].text,
               variant === 'white'
                 ? 'text-white'
                 : variant === 'dark'
-                ? 'text-[#17131A]'
-                : 'bg-gradient-to-r from-[#5B1B66] via-[#8B3FA3] to-[#20C997] dark:from-[#EEDCF5] dark:via-[#C084FC] dark:to-[#20C997] bg-clip-text text-transparent'
+                ? 'text-[#110D16]'
+                : 'bg-gradient-to-r from-[#5B1B66] via-[#7B2B88] to-[#8B3FA3] dark:from-[#FFFFFF] dark:via-[#F1E8F7] dark:to-[#C084FC] bg-clip-text text-transparent'
             )}
             style={{ letterSpacing: '-0.03em' }}
           >

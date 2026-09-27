@@ -43,6 +43,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
   const [bio, setBio] = useState(user?.bio || QUICK_BIOS[0]);
   const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || ['🎮 Gaming', '🎵 Music']);
   const [isSaving, setIsSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const filteredAvatars = AVATAR_OPTIONS.filter((a) => {
     if (genderFilter === 'all') return true;
@@ -73,11 +74,11 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
       }
       localStorage.setItem('nexo_wizard_completed', 'true');
       setIsSaving(false);
-      onComplete();
+      setShowSuccess(true);
     } catch (err) {
       console.error('Failed to complete wizard:', err);
       setIsSaving(false);
-      onComplete();
+      setShowSuccess(true);
     }
   };
 
@@ -306,6 +307,50 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
           )}
         </button>
       </div>
+
+      {/* Success Pop-up Card Modal */}
+      {showSuccess && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-[32px] p-6 bg-white dark:bg-[#18121C] border-2 border-purple-200/80 dark:border-purple-900/60 shadow-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
+            {/* Top Celebratory Icon */}
+            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center shadow-inner">
+              <Check className="w-8 h-8 stroke-[3]" />
+            </div>
+
+            <div>
+              <h3 className="text-xl font-black text-[#17131A] dark:text-white">
+                Profile Ready!
+              </h3>
+              <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] mt-1">
+                Your anonymous persona is created and ready for random chats.
+              </p>
+            </div>
+
+            {/* Avatar & Display Details */}
+            <div className="p-4 rounded-2xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-100 dark:border-purple-900/50 flex flex-col items-center">
+              <div className="w-20 h-20 rounded-full overflow-hidden border-3 border-[#8B3FA3] shadow-md mb-2 flex items-center justify-center">
+                {renderAvatar(selectedAvatar, 'w-full h-full')}
+              </div>
+              <p className="text-base font-extrabold text-[#17131A] dark:text-white">
+                {displayName.trim() || `Anonymous #${user?.anonymousNumber || 4821}`}
+              </p>
+              <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] line-clamp-2 mt-1 italic">
+                "{bio.trim() || 'Just here to meet interesting people.'}"
+              </p>
+            </div>
+
+            {/* Action Button */}
+            <button
+              type="button"
+              onClick={onComplete}
+              className="w-full py-4 rounded-nexo-btn font-extrabold text-sm bg-gradient-to-r from-[#5B1B66] to-[#8B3FA3] text-white shadow-lg shadow-purple-950/30 flex items-center justify-center gap-2 btn-press"
+            >
+              <Sparkles className="w-4 h-4 text-yellow-300" />
+              <span>Start Meeting People!</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

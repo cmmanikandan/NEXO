@@ -1,14 +1,16 @@
 import React from 'react';
 import { renderAvatar } from '../lib/avatars';
-import { Edit3, Settings, ShieldCheck, Heart } from 'lucide-react';
+import { Edit3, Settings, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface ProfilePageProps {
+  onBack?: () => void;
   onEditProfile: () => void;
   onOpenSettings: () => void;
 }
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({
+  onBack,
   onEditProfile,
   onOpenSettings,
 }) => {
@@ -19,11 +21,22 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   return (
     <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12 justify-between">
       <div>
-        {/* Top Header */}
+        {/* Top Header with Back button */}
         <div className="flex items-center justify-between mb-8 safe-top">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17131A] dark:text-white">
-            Profile
-          </h1>
+          <div className="flex items-center gap-2">
+            {onBack && (
+              <button
+                onClick={onBack}
+                aria-label="Go back"
+                className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+            )}
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17131A] dark:text-white">
+              Profile
+            </h1>
+          </div>
           <button
             onClick={onOpenSettings}
             className="p-2 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-[#5B1B66] dark:text-[#EEDCF5] hover:bg-purple-100 transition-colors btn-press"
@@ -36,7 +49,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         {/* Profile Card */}
         <div className="flex flex-col items-center text-center p-6 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-md mb-6">
           {/* Large Avatar */}
-          <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-xl mb-4">
+          <div className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-xl mb-4 flex items-center justify-center">
             {renderAvatar(user.avatarUrl, 'w-full h-full')}
           </div>
 
@@ -74,7 +87,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           )}
         </div>
 
-        {/* Buttons */}
+        {/* Action Buttons */}
         <div className="space-y-3">
           <button
             onClick={onEditProfile}
