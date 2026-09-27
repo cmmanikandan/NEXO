@@ -1,6 +1,6 @@
 import { UserProfile, Friendship, FriendRequest, Conversation, PersistentMessage, BlockedUser, NexoNotification } from '@shared/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 class ApiClient {
   private token: string | null = null;
