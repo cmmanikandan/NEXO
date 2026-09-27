@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Users, ShieldCheck, Zap, ArrowRight } from 'lucide-react';
 import { NexoLogo } from '../components/common/NexoLogo';
 import { useAuthStore } from '../store/useAuthStore';
 
@@ -7,34 +6,45 @@ interface OnboardingPageProps {
   onComplete: () => void;
 }
 
-const SCREENS = [
+interface OnboardingSlide {
+  image: string;
+  alt: string;
+  title: string;
+  description: string;
+  buttonText: string;
+}
+
+const SLIDES: OnboardingSlide[] = [
   {
-    icon: Users,
+    image: '/welcome/meet-new-people.png',
+    alt: 'Meet New People illustration',
     title: 'Meet New People',
     description: 'Connect with random people from around the world who are online right now.',
-    color: '#8B3FA3',
+    buttonText: 'Continue →',
   },
   {
-    icon: ShieldCheck,
+    image: '/welcome/chat-freely.png',
+    alt: 'Chat Freely illustration',
     title: 'Chat Freely',
     description: 'Start conversations instantly without sharing your personal identity or credentials.',
-    color: '#20C997',
+    buttonText: 'Continue →',
   },
   {
-    icon: Zap,
+    image: '/welcome/next.png',
+    alt: 'Next Whenever illustration',
     title: 'Next Whenever',
-    description: "Not the right conversation? Just tap Next and immediately meet someone new.",
-    color: '#5B1B66',
+    description: 'Not the right conversation? Just tap Next and immediately meet someone new.',
+    buttonText: 'Get Started →',
   },
 ];
 
 export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onComplete }) => {
-  const [currentScreen, setCurrentScreen] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0);
   const completeOnboarding = useAuthStore((state) => state.completeOnboarding);
 
   const handleNext = () => {
-    if (currentScreen < SCREENS.length - 1) {
-      setCurrentScreen((prev) => prev + 1);
+    if (currentSlide < SLIDES.length - 1) {
+      setCurrentSlide((prev) => prev + 1);
     } else {
       handleFinish();
     }
@@ -45,64 +55,88 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onComplete }) =>
     onComplete();
   };
 
-  const screen = SCREENS[currentScreen];
-  const Icon = screen.icon;
+  const slide = SLIDES[currentSlide];
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col justify-between p-6 sm:p-10 bg-[#FAF8FC] dark:bg-[#0F0B12] max-w-lg mx-auto">
-      {/* Top Bar with Logo & Skip */}
-      <div className="flex items-center justify-between safe-top">
-        <NexoLogo size="sm" />
-        <button
-          onClick={handleFinish}
-          className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] hover:text-[#5B1B66] dark:hover:text-white px-3 py-1.5 rounded-full hover:bg-purple-100/50 dark:hover:bg-purple-950/30 transition-colors"
-        >
-          Skip
-        </button>
-      </div>
+    <div className="fixed inset-0 z-40 flex flex-col justify-between bg-[#0D0910] text-white overflow-hidden select-none">
+      <div className="w-full max-w-[520px] mx-auto h-full flex flex-col justify-between p-6 sm:p-10 safe-top safe-bottom">
+        {/* Top Header: Logo centered, Skip button on top right */}
+        <header className="relative w-full flex items-center justify-between pt-1">
+          {/* Invisible spacer to maintain perfect horizontal centering of the logo */}
+          <div className="w-12 h-6" aria-hidden="true" />
 
-      {/* Main Content Carousel */}
-      <div className="flex flex-col items-center text-center my-auto py-8">
-        <div
-          className="w-24 h-24 rounded-3xl flex items-center justify-center mb-8 shadow-xl transition-transform duration-300"
-          style={{ backgroundColor: `${screen.color}20`, color: screen.color }}
-        >
-          <Icon className="w-12 h-12 stroke-[1.8]" />
-        </div>
+          {/* Centered NEXO Logo */}
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
+            <NexoLogo size="sm" variant="white" />
+          </div>
 
-        <h1 className="text-3xl font-extrabold text-[#17131A] dark:text-white mb-3 tracking-tight">
-          {screen.title}
-        </h1>
+          {/* Skip Button */}
+          <button
+            type="button"
+            onClick={handleFinish}
+            className="text-xs font-semibold text-[#B66CFF] hover:text-white px-3 py-1.5 rounded-full hover:bg-white/10 transition-colors btn-press z-10"
+          >
+            Skip
+          </button>
+        </header>
 
-        <p className="text-base text-[#74707A] dark:text-[#AAA3B0] max-w-xs leading-relaxed">
-          {screen.description}
-        </p>
-
-        {/* Indicators */}
-        <div className="flex items-center gap-2 mt-8">
-          {SCREENS.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrentScreen(i)}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                currentScreen === i
-                  ? 'w-7 bg-[#5B1B66] dark:bg-[#C084FC]'
-                  : 'w-2 bg-purple-200 dark:bg-purple-950'
-              }`}
+        {/* Upper-Middle Section: Transparent Illustration, Title, Description, and Pagination */}
+        <div className="my-auto flex flex-col items-center text-center px-4 w-full">
+          {/* Illustration Container with generous whitespace - NO card, NO shadow, NO glow, NO background */}
+          <div
+            key={currentSlide}
+            className="w-full flex items-center justify-center min-h-[190px] sm:min-h-[230px] animate-in fade-in duration-250 ease-out"
+          >
+            <img
+              src={slide.image}
+              alt={slide.alt}
+              className="w-[200px] sm:w-[240px] max-w-[260px] h-auto max-h-[220px] object-contain select-none pointer-events-none"
+              style={{
+                background: 'transparent',
+                boxShadow: 'none',
+                filter: 'none',
+              }}
             />
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Bottom Actions */}
-      <div className="space-y-3 safe-bottom">
-        <button
-          onClick={handleNext}
-          className="w-full py-4 rounded-nexo-btn font-bold text-base bg-[#5B1B66] text-white hover:bg-[#8B3FA3] transition-all shadow-lg shadow-purple-950/20 flex items-center justify-center gap-2 btn-press"
-        >
-          <span>{currentScreen === SCREENS.length - 1 ? 'Get Started' : 'Continue'}</span>
-          <ArrowRight className="w-5 h-5" />
-        </button>
+          {/* Title directly below illustration */}
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-8 sm:mt-10 tracking-tight leading-tight">
+            {slide.title}
+          </h1>
+
+          {/* Description below title */}
+          <p className="text-sm sm:text-base text-[#D4C3DF] max-w-xs sm:max-w-sm mt-3 leading-relaxed font-normal">
+            {slide.description}
+          </p>
+
+          {/* Three Pagination Indicators below description */}
+          <div className="flex items-center justify-center gap-2 mt-8 sm:mt-10" role="tablist">
+            {SLIDES.map((_, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => setCurrentSlide(index)}
+                aria-label={`Go to slide ${index + 1}`}
+                className={`transition-all duration-300 rounded-full h-2 ${
+                  currentSlide === index
+                    ? 'w-8 bg-[#B66CFF]'
+                    : 'w-2 bg-[#2D1F38] hover:bg-[#432D53]'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom CTA Button */}
+        <div className="w-full pt-4">
+          <button
+            type="button"
+            onClick={handleNext}
+            className="w-full py-4 rounded-2xl font-bold text-base tracking-wide bg-[#6B1E74] hover:bg-[#7E2489] active:bg-[#581660] text-white transition-all shadow-md shadow-[#6B1E74]/30 flex items-center justify-center gap-2 btn-press"
+          >
+            <span>{slide.buttonText}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
