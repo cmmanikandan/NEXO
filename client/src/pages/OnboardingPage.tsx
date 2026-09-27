@@ -85,12 +85,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onComplete }) =>
           {/* Illustration Container with generous whitespace - NO card, NO shadow, NO glow, NO background */}
           <div
             key={currentSlide}
-            className="w-full flex items-center justify-center min-h-[190px] sm:min-h-[230px] animate-in fade-in duration-250 ease-out"
+            className="w-full flex items-center justify-center min-h-[220px] sm:min-h-[260px] animate-in fade-in duration-250 ease-out"
           >
             <img
               src={slide.image}
               alt={slide.alt}
-              className="w-[200px] sm:w-[240px] max-w-[260px] h-auto max-h-[220px] object-contain select-none pointer-events-none"
+              className="w-[230px] sm:w-[270px] md:w-[300px] max-w-[320px] h-auto max-h-[240px] sm:max-h-[270px] object-contain select-none pointer-events-none transition-all duration-300"
               style={{
                 background: 'transparent',
                 boxShadow: 'none',
@@ -100,7 +100,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onComplete }) =>
           </div>
 
           {/* Title directly below illustration */}
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-8 sm:mt-10 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-6 sm:mt-8 tracking-tight leading-tight">
             {slide.title}
           </h1>
 

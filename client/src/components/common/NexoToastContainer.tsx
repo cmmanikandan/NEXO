@@ -85,6 +85,12 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
             <Info className="w-6 h-6 stroke-[2.2]" />
           </div>
         );
+      case 'they_left':
+        return (
+          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50">
+            <Info className="w-6 h-6 stroke-[2.2]" />
+          </div>
+        );
       case 'request_sent':
         return (
           <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-purple-50 text-[#8B3FA3] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/50 dark:border-purple-800/40">

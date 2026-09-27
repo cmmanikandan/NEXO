@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { renderAvatar } from '../lib/avatars';
-import { ChatMessageList } from '../components/chat/ChatMessageList';
+import { ChatMessageList, ChatMessageListHandle } from '../components/chat/ChatMessageList';
 import { ChatInput } from '../components/chat/ChatInput';
 import { NextButton } from '../components/chat/NextButton';
 import { TypingIndicator } from '../components/chat/TypingIndicator';
+import { ConnectionStatusBar } from '../components/chat/ConnectionStatusBar';
 import { ProfilePreviewModal } from '../components/modals/ProfilePreviewModal';
 import { LeaveChatModal } from '../components/modals/LeaveChatModal';
 import { ReportModal } from '../components/modals/ReportModal';
@@ -11,7 +12,10 @@ import { BlockModal } from '../components/modals/BlockModal';
 import { useChatStore } from '../store/useChatStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useFriendsStore } from '../store/useFriendsStore';
-import { ArrowLeft, User, CheckCircle2, UserPlus, Sparkles, LogOut } from 'lucide-react';
+import { CheckCircle2, UserPlus, Sparkles, LogOut, X } from 'lucide-react';
+import { useVisualViewport } from '../hooks/useVisualViewport';
+import { usePresence } from '../hooks/usePresence';
+import { NexoLogo } from '../components/common/NexoLogo';
 
 import { socket } from '../lib/socket';
 import { PublicProfile, MessageReply } from '@shared/types';
@@ -34,10 +38,70 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
     sendTemporaryMessage,
     setTyping,
     nextPerson,
+    cancelMatching,
     leaveChat,
   } = useChatStore();
 
   const sendFriendRequest = useFriendsStore((state) => state.sendFriendRequest);
+
+  // Visual viewport height — tracks keyboard open/close on Android & iOS
+  const viewportHeight = useVisualViewport();
+  // Ref to scroll the message list to bottom when keyboard opens
+  const messageScrollRef = useRef<ChatMessageListHandle>(null);
+
+  // Firebase presence + connection quality
+  const { connectionQuality, setupUserPresence, updateState, watchPartnerPresence } = usePresence();
+
+  // Set up own presence when this page mounts
+  useEffect(() => {
+    if (currentUserId) {
+      setupUserPresence(currentUserId);
+    }
+  }, [currentUserId, setupUserPresence]);
+
+  // Update presence state as chat status changes
+  useEffect(() => {
+    if (!currentUserId) return;
+    if (status === 'matching') {
+      updateState(currentUserId, 'matching', null);
+    } else if (status === 'in_chat' && roomId) {
+      updateState(currentUserId, 'in_chat', roomId);
+    } else if (status === 'idle' || status === 'partner_left') {
+      updateState(currentUserId, 'online', null);
+    }
+  }, [status, roomId, currentUserId, updateState]);
+
+  // Watch partner's Firebase presence — auto-next when they disappear
+  const partnerUidRef = useRef<string | null>(null);
+  const unsubPartnerRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    // Clean up previous watcher
+    if (unsubPartnerRef.current) {
+      unsubPartnerRef.current();
+      unsubPartnerRef.current = null;
+    }
+
+    if (partner?.id && status === 'in_chat') {
+      partnerUidRef.current = partner.id;
+      unsubPartnerRef.current = watchPartnerPresence(partner.id, () => {
+        // Partner went offline via Firebase — treat same as socket disconnect
+        // Only trigger if we're still in the same chat (not already moved on)
+        if (partnerUidRef.current === partner.id) {
+          nexoToast.theyLeft();
+          handleNextClick();
+        }
+      });
+    }
+
+    return () => {
+      if (unsubPartnerRef.current) {
+        unsubPartnerRef.current();
+        unsubPartnerRef.current = null;
+      }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [partner?.id, status]);
 
   // Modals state
   const [showProfilePreview, setShowProfilePreview] = useState(false);
@@ -53,12 +117,18 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
   // Message reply state
   const [replyingTo, setReplyingTo] = useState<MessageReply | null>(null);
 
-  // Trigger match found toast on initial partner connect
+  // Trigger match found toast on initial partner connect & check existing friendship
   useEffect(() => {
     if (partner) {
       nexoToast.matchFound(partner.displayName);
+      const isFriend = useFriendsStore.getState().friends.some((f) => f.friendId === partner.id);
+      if (isFriend) {
+        setRequestStatus('accepted');
+      } else {
+        setRequestStatus('none');
+      }
     }
-  }, [partner?.id]);
+  }, [partner?.id, partner?.displayName]);
 
   // Listen for real-time in-chat friend request and responses
   useEffect(() => {
@@ -89,45 +159,49 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
     };
   }, [partner?.displayName]);
 
-  // Automatically move opposite connected person to next when partner skips
-  useEffect(() => {
-    if (status === 'partner_left') {
-      const timer = setTimeout(() => {
-        handleNextClick();
-      }, 1200);
-      return () => clearTimeout(timer);
-    }
-  }, [status]);
-
   const handleSendFriendRequest = async () => {
     if (!partner || !roomId) return;
+    socket.emit('chat:friendRequest', { roomId });
+    const res = await sendFriendRequest(partner.id, partner);
+    if (res.alreadyFriends) {
+      setRequestStatus('accepted');
+      nexoToast.show('Already friends!');
+      return;
+    }
+    if (res.alreadyExists) {
+      setRequestStatus('sent');
+      nexoToast.show('Friend request already sent');
+      return;
+    }
     setRequestStatus('sent');
     nexoToast.requestSent();
-    socket.emit('chat:friendRequest', { roomId });
-    await sendFriendRequest(partner.id);
   };
 
   const handleAcceptIncomingRequest = async () => {
     if (!incomingFriendRequest || !roomId) return;
+    const reqId = incomingFriendRequest.requestId || `req_${incomingFriendRequest.sender.id}_${currentUserId}`;
     socket.emit('chat:friendResponse', {
       roomId,
       accept: true,
-      requestId: incomingFriendRequest.requestId,
+      requestId: reqId,
     });
+    await useFriendsStore.getState().acceptRequest(reqId);
     setRequestStatus('accepted');
     setIncomingFriendRequest(null);
-    nexoToast.requestAccepted(partner?.displayName);
-    setResponseNotice(`🎉 Friend request accepted! You and ${partner?.displayName} are now friends.`);
-    useFriendsStore.getState().fetchFriends();
+    setResponseNotice(`🎉 You and ${partner?.displayName} are now friends!`);
+    await useFriendsStore.getState().fetchFriends();
+    await useFriendsStore.getState().fetchConversations();
   };
 
   const handleDeclineIncomingRequest = async () => {
     if (!incomingFriendRequest || !roomId) return;
+    const reqId = incomingFriendRequest.requestId || `req_${incomingFriendRequest.sender.id}_${currentUserId}`;
     socket.emit('chat:friendResponse', {
       roomId,
       accept: false,
-      requestId: incomingFriendRequest.requestId,
+      requestId: reqId,
     });
+    await useFriendsStore.getState().declineRequest(reqId);
     setRequestStatus('declined');
     setIncomingFriendRequest(null);
     setResponseNotice(`Friend request declined.`);
@@ -149,22 +223,73 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
     nextPerson();
   };
 
-  if (!partner) {
+  // Seamless Matchmaking Screen — shown during initial search, after Skip / Next Person, or when partner left
+  if (!partner || status === 'matching') {
     return (
-      <div className="flex flex-col items-center justify-center h-[100dvh] p-4 text-center">
-        <p className="text-sm text-gray-500 mb-4">No active conversation.</p>
-        <button
-          onClick={onReturnHome}
-          className="px-6 py-2.5 rounded-full bg-[#5B1B66] text-white text-sm font-semibold btn-press shadow-md"
-        >
-          Return Home
-        </button>
+      <div className="fixed inset-0 z-40 flex flex-col justify-between items-center p-6 sm:p-10 bg-[#FAF8FC] dark:bg-[#0F0B12] max-w-lg mx-auto overflow-hidden select-none">
+        {/* Top Header */}
+        <div className="w-full flex items-center justify-between safe-top">
+          <NexoLogo size="sm" />
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#20C997] text-xs font-bold border border-emerald-200/50 dark:border-emerald-800/40">
+            <span className="w-2 h-2 rounded-full bg-[#20C997] animate-ping" />
+            <span>Searching live</span>
+          </div>
+        </div>
+
+        {/* Center Content: Animated circular loader & title */}
+        <div className="flex flex-col items-center text-center my-auto relative animate-in fade-in duration-300">
+          <div className="relative flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44 mb-6">
+            {/* Glowing aura */}
+            <div className="absolute inset-0 rounded-full bg-purple-500/10 dark:bg-purple-500/20 blur-xl animate-pulse" />
+
+            {/* Circular track */}
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-purple-100 dark:border-purple-950/60" />
+
+            {/* Animated spinning purple arc */}
+            <div className="absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-transparent border-t-[#6B1E74] dark:border-t-[#B66CFF] border-r-[#6B1E74] dark:border-r-[#B66CFF] animate-spin [animation-duration:1s]" />
+
+            {/* Sparkle icon at center */}
+            <div className="absolute flex items-center justify-center">
+              <Sparkles className="w-8 h-8 text-[#6B1E74] dark:text-[#B66CFF] animate-pulse" />
+            </div>
+          </div>
+
+          <h2 className="text-xl sm:text-2xl font-black text-[#17131A] dark:text-white mb-2 tracking-tight">
+            Finding someone for you…
+          </h2>
+          <p className="text-sm text-[#74707A] dark:text-[#AAA3B0] max-w-xs leading-relaxed">
+            This usually takes a few seconds.
+          </p>
+        </div>
+
+        {/* Bottom Button: Cancel */}
+        <div className="w-full max-w-xs safe-bottom">
+          <button
+            onClick={() => {
+              cancelMatching();
+              onReturnHome();
+            }}
+            className="w-full py-3.5 rounded-nexo-btn font-bold text-sm border border-purple-200 dark:border-purple-900 text-[#74707A] dark:text-[#AAA3B0] hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-black dark:hover:text-white transition-colors flex items-center justify-center gap-2 btn-press"
+          >
+            <X className="w-4 h-4" />
+            <span>Cancel</span>
+          </button>
+        </div>
+
+        {/* Floating toast notification container */}
+        <NexoToastContainer position="chat" className="bottom-24" />
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 h-[100dvh] max-h-[100dvh] max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20">
+    <div
+      className="fixed inset-x-0 top-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
+      style={{ height: `${viewportHeight}px` }}
+    >
+      {/* Connection Quality Bar — only visible when poor/offline */}
+      <ConnectionStatusBar quality={connectionQuality} />
+
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl border-b border-purple-100/70 dark:border-purple-950/60 z-30 shrink-0 safe-top">
         {/* Stranger Profile preview button */}
@@ -286,6 +411,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
       {/* Main Real-time Message Stream */}
       <div className="flex-1 flex flex-col min-h-0 bg-[#FAF8FC] dark:bg-[#0F0B12] relative overflow-hidden">
         <ChatMessageList
+          ref={messageScrollRef}
           messages={messages}
           currentUserId={currentUserId}
           partnerAvatar={partner.avatarUrl}
@@ -340,6 +466,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
             setReplyingTo(null);
           }}
           onTyping={setTyping}
+          onFocus={() => messageScrollRef.current?.scrollToBottom('instant')}
           placeholder="Message..."
           disabled={status === 'partner_left'}
           replyingTo={replyingTo}

@@ -134,7 +134,9 @@ export const App: React.FC = () => {
   // Bind Socket.IO Events
   useEffect(() => {
     socket.on('match:searching', () => {
-      setView('matching');
+      // Server already re-queued us; just reset UI state and stay in random_chat
+      useChatStore.getState().resetRandomChat();
+      setView('random_chat');
     });
 
     socket.on('match:found', (data) => {
@@ -163,7 +165,18 @@ export const App: React.FC = () => {
     });
 
     socket.on('chat:partnerLeft', ({ reason }) => {
-      handlePartnerLeft(reason);
+      if (reason === 'next') {
+        // Partner clicked Next — instantly reset and go to matching.
+        useChatStore.getState().resetRandomChat();
+        setView('random_chat');
+      } else {
+        // Stranger disconnected/left — show "They left" and auto-find next
+        nexoToast.theyLeft();
+        setTimeout(() => {
+          useChatStore.getState().nextPerson();
+          setView('random_chat');
+        }, 1500);
+      }
     });
 
     socket.on('friend:message', (msg) => {
@@ -204,6 +217,8 @@ export const App: React.FC = () => {
 
     socket.on('friend:requestAccepted', ({ friendship }) => {
       handleRequestAccepted(friendship);
+      // Also refresh conversations so the friend chat appears in Chats tab immediately
+      useFriendsStore.getState().fetchConversations();
       nexoToast.requestAccepted(friendship.friend?.displayName);
       sendPushNotification('Friend Request Accepted! 🎉', {
         body: 'You are now friends and can message anytime.',
@@ -260,7 +275,7 @@ export const App: React.FC = () => {
 
   const handleStartMatching = () => {
     startMatching();
-    navigateTo('matching');
+    navigateTo('random_chat');
   };
 
   const handleCancelMatching = () => {
@@ -286,11 +301,7 @@ export const App: React.FC = () => {
     return <ProfileWizardPage onComplete={() => setView('main')} />;
   }
 
-  if (view === 'matching') {
-    return <MatchingPage onCancel={handleCancelMatching} />;
-  }
-
-  if (view === 'random_chat') {
+  if (view === 'matching' || view === 'random_chat') {
     return (
       <RandomChatPage
         onReturnHome={() => {

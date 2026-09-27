@@ -5,6 +5,7 @@ import { MessageReply } from '@shared/types';
 interface ChatInputProps {
   onSendMessage: (content: string, replyTo?: MessageReply) => void;
   onTyping?: (isTyping: boolean) => void;
+  onFocus?: () => void;
   placeholder?: string;
   disabled?: boolean;
   replyingTo?: MessageReply | null;
@@ -16,6 +17,7 @@ const COMMON_EMOJIS = ['👋', '😄', '✨', '🔥', '💜', '👀', '🎮', '�
 export const ChatInput: React.FC<ChatInputProps> = ({
   onSendMessage,
   onTyping,
+  onFocus,
   placeholder = 'Message...',
   disabled = false,
   replyingTo,
@@ -121,6 +123,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           value={text}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          onFocus={() => {
+            setShowEmojis(false);
+            onFocus?.();
+          }}
           placeholder={replyingTo ? `Reply to ${replyingTo.senderName}...` : placeholder}
           disabled={disabled}
           maxLength={1000}

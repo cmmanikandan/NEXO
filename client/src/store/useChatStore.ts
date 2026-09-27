@@ -115,7 +115,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   resetRandomChat: () => {
     set({
-      status: 'idle',
+      status: 'matching',
       partner: null,
       roomId: null,
       messages: [],

@@ -141,34 +141,69 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       const userData = socketUserMap.get(socket.id);
       if (!userData) return;
 
+      // Find partner BEFORE leaving the room
+      const roomData = matchmaker.getRoomByUserId(userData.userId);
+      const partnerEntry = roomData
+        ? roomData.room.userA.userId === userData.userId
+          ? roomData.room.userB
+          : roomData.room.userA
+        : null;
+      const partnerSocketInstance = partnerEntry
+        ? io.sockets.sockets.get(partnerEntry.socketId)
+        : null;
+
+      // Notify partner that this user skipped
       socket.to(roomId).emit('chat:partnerLeft', { reason: 'next' });
 
+      // Remove both users from the current room
       matchmaker.leaveRoom(userData.userId);
       socket.leave(roomId);
 
+      // --- Re-queue the user who clicked Next ---
       socket.emit('match:searching');
-      const match = matchmaker.enqueue({
+      const myMatch = matchmaker.enqueue({
         userId: userData.userId,
         socketId: socket.id,
         profile: userData.profile,
         joinedAt: Date.now(),
       });
 
-      if (match) {
-        const { roomId: newRoomId, userA, userB } = match;
-        socket.join(newRoomId);
-        const partnerSocket = io.sockets.sockets.get(userB.socketId === socket.id ? userA.socketId : userB.socketId);
-        if (partnerSocket) partnerSocket.join(newRoomId);
+      // --- Immediately re-queue the partner server-side too ---
+      if (partnerEntry && partnerSocketInstance) {
+        matchmaker.leaveRoom(partnerEntry.userId);
+        partnerSocketInstance.leave(roomId);
 
-        io.to(userA.socketId).emit('match:found', {
-          roomId: newRoomId,
-          partner: userB.profile,
+        // Tell the partner's client to go to searching state immediately
+        partnerSocketInstance.emit('match:searching');
+
+        const partnerMatch = matchmaker.enqueue({
+          userId: partnerEntry.userId,
+          socketId: partnerEntry.socketId,
+          profile: partnerEntry.profile,
+          joinedAt: Date.now(),
         });
 
-        io.to(userB.socketId).emit('match:found', {
-          roomId: newRoomId,
-          partner: userA.profile,
-        });
+        if (partnerMatch) {
+          const { roomId: pRoomId, userA: pA, userB: pB } = partnerMatch;
+          const pSocketA = io.sockets.sockets.get(pA.socketId);
+          const pSocketB = io.sockets.sockets.get(pB.socketId);
+          if (pSocketA) pSocketA.join(pRoomId);
+          if (pSocketB) pSocketB.join(pRoomId);
+          io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
+          io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
+          // If the user who clicked Next was matched with the partner here, avoid double-matching below
+        }
+      }
+
+      // Handle the match for the user who clicked Next (if not already matched above)
+      if (myMatch) {
+        const { roomId: newRoomId, userA, userB } = myMatch;
+        const sA = io.sockets.sockets.get(userA.socketId);
+        const sB = io.sockets.sockets.get(userB.socketId);
+        if (sA) sA.join(newRoomId);
+        if (sB) sB.join(newRoomId);
+        io.to(userA.socketId).emit('match:found', { roomId: newRoomId, partner: userB.profile });
+        io.to(userB.socketId).emit('match:found', { roomId: newRoomId, partner: userA.profile });
       }
     });
 
@@ -233,6 +268,28 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         accepted: accept,
         responderName: userData.profile.displayName,
       });
+
+      // If accepted, also send friend:requestAccepted to BOTH users so their friends lists update instantly
+      if (accept && partner) {
+        try {
+          // Friendship for the acceptor (current user)
+          const acceptorFriends = await db.getFriendships(userData.userId);
+          const acceptorFriendship = acceptorFriends.find(f => f.friendId === partner.userId);
+          if (acceptorFriendship) {
+            io.to(socket.id).emit('friend:requestAccepted', { friendship: acceptorFriendship, partner: partner.profile });
+          }
+
+          // Friendship for the sender (partner)
+          const senderFriends = await db.getFriendships(partner.userId);
+          const senderFriendship = senderFriends.find(f => f.friendId === userData.userId);
+          const partnerSocketId = userSocketMap.get(partner.userId);
+          if (senderFriendship && partnerSocketId) {
+            io.to(partnerSocketId).emit('friend:requestAccepted', { friendship: senderFriendship, partner: userData.profile });
+          }
+        } catch (e) {
+          console.warn('Could not emit friend:requestAccepted after in-chat accept:', e);
+        }
+      }
     });
 
     // 8. Persistent Friend Chat - Send Message
