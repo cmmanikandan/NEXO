@@ -63,13 +63,6 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
       const { userId, profile } = userData;
 
-      // Automatically record & ensure terms acceptance in DB so matching is never blocked
-      try {
-        await db.acceptTerms(userId, '2026-09-01');
-      } catch (err) {
-        // Continue even if DB blips
-      }
-
       socket.emit('match:searching');
 
       const match = matchmaker.enqueue({

@@ -290,42 +290,23 @@ export const App: React.FC = () => {
     handleNewNotification,
   ]);
 
-  // Handle splash loaded - Check onboarding, profile wizard, and versioned terms acceptance
+  // Handle splash loaded - Check onboarding and profile wizard
   const handleSplashLoaded = () => {
-    const currentUser = useAuthStore.getState().user;
-    const userId = currentUser?.id || '';
+    const userId = useAuthStore.getState().user?.id || '';
     const userWizardDone =
       localStorage.getItem(`nexo_wizard_completed_${userId}`) === 'true' ||
       localStorage.getItem('nexo_wizard_completed') === 'true';
-
-    const localTermsAccepted =
-      localStorage.getItem(`nexo_terms_accepted_${userId}`) === CURRENT_TERMS_VERSION ||
-      localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION;
-
-    const isTermsAccepted = Boolean(
-      (currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION) ||
-      localTermsAccepted
-    );
 
     if (!hasCompletedOnboarding) {
       setView('onboarding');
     } else if (!userWizardDone) {
       setView('profile_wizard');
-    } else if (!isTermsAccepted) {
-      setView('terms_safety');
     } else {
       setView('main');
     }
   };
 
   const handleStartMatching = () => {
-    const userId = useAuthStore.getState().user?.id || '';
-    localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
-    if (userId) {
-      localStorage.setItem(`nexo_terms_accepted_${userId}`, CURRENT_TERMS_VERSION);
-    }
-    useAuthStore.getState().acceptTerms(CURRENT_TERMS_VERSION).catch(() => {});
-
     startMatching();
     navigateTo('random_chat');
   };
@@ -350,18 +331,7 @@ export const App: React.FC = () => {
   }
 
   if (view === 'profile_wizard') {
-    return <ProfileWizardPage onComplete={() => setView('terms_safety')} />;
-  }
-
-  if (view === 'terms_safety') {
-    return (
-      <TermsSafetyPage
-        onAccepted={() => {
-          setView('main');
-          setCurrentTab('home');
-        }}
-      />
-    );
+    return <ProfileWizardPage onComplete={() => setView('main')} />;
   }
 
   if (view === 'matching' || view === 'random_chat') {
