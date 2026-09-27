@@ -64,3 +64,38 @@
 .safe-top {
   padding-top: max(12px, env(safe-area-inset-top));
 }
+
+/* Celebration Confetti animations */
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-20px) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(240px) rotate(720deg) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes popCelebration {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-celebrate-pop {
+  animation: popCelebration 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.confetti-piece {
+  animation: confettiFall 2.8s ease-in-out infinite;
+}
