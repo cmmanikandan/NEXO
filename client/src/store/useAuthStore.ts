@@ -90,22 +90,41 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         console.warn('Could not fetch terms status from server:', err);
       }
 
-      const isTermsAccepted = termsInfo
-        ? termsInfo.accepted && termsInfo.termsVersion === CURRENT_TERMS_VERSION
-        : Boolean(profile.termsAccepted && profile.termsVersion === CURRENT_TERMS_VERSION);
+      // Check persistent localStorage to guarantee user is never re-prompted after accepting
+      const localTermsAccepted =
+        localStorage.getItem(`nexo_terms_accepted_${profile.id}`) === CURRENT_TERMS_VERSION ||
+        localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION ||
+        Boolean(profile.termsAccepted);
 
-      const activeTermsStatus: TermsAcceptanceInfo = termsInfo || {
+      const serverAccepted = Boolean(
+        termsInfo && (termsInfo.accepted || termsInfo.isAccepted) &&
+        (termsInfo.termsVersion === CURRENT_TERMS_VERSION || termsInfo.userVersion === CURRENT_TERMS_VERSION)
+      );
+
+      const isTermsAccepted = serverAccepted || localTermsAccepted;
+
+      // If accepted locally but not recorded on server yet, sync to backend
+      if (localTermsAccepted && !serverAccepted) {
+        api.acceptTerms(CURRENT_TERMS_VERSION).catch((e) => console.warn('Sync terms to server:', e));
+      }
+
+      const activeTermsStatus: TermsAcceptanceInfo = {
         accepted: isTermsAccepted,
         isAccepted: isTermsAccepted,
-        termsVersion: profile.termsVersion || null,
-        acceptedAt: profile.termsAcceptedAt || null,
+        termsVersion: isTermsAccepted ? CURRENT_TERMS_VERSION : (termsInfo?.termsVersion || profile.termsVersion || null),
+        acceptedAt: termsInfo?.acceptedAt || profile.termsAcceptedAt || new Date().toISOString(),
         currentVersion: CURRENT_TERMS_VERSION,
-        requiresUpdate: profile.termsVersion !== CURRENT_TERMS_VERSION,
+        requiresUpdate: false,
       };
 
       profile.termsAccepted = isTermsAccepted;
       profile.termsVersion = activeTermsStatus.termsVersion;
       profile.termsAcceptedAt = activeTermsStatus.acceptedAt;
+
+      if (isTermsAccepted) {
+        localStorage.setItem(`nexo_terms_accepted_${profile.id}`, CURRENT_TERMS_VERSION);
+        localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
+      }
 
       set({
         user: profile,
@@ -141,16 +160,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           // ignore
         }
       }
+
+      const localTermsAccepted =
+        (fallbackUser.id && localStorage.getItem(`nexo_terms_accepted_${fallbackUser.id}`) === CURRENT_TERMS_VERSION) ||
+        localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION ||
+        Boolean(fallbackUser.termsAccepted);
+
+      fallbackUser.termsAccepted = localTermsAccepted;
+      fallbackUser.termsVersion = localTermsAccepted ? CURRENT_TERMS_VERSION : null;
+
       set({
         user: fallbackUser,
         token: 'local-demo-token',
         termsStatus: {
-          accepted: Boolean(fallbackUser.termsAccepted && fallbackUser.termsVersion === CURRENT_TERMS_VERSION),
-          isAccepted: Boolean(fallbackUser.termsAccepted && fallbackUser.termsVersion === CURRENT_TERMS_VERSION),
+          accepted: localTermsAccepted,
+          isAccepted: localTermsAccepted,
           termsVersion: fallbackUser.termsVersion || null,
           acceptedAt: fallbackUser.termsAcceptedAt || null,
           currentVersion: CURRENT_TERMS_VERSION,
-          requiresUpdate: fallbackUser.termsVersion !== CURRENT_TERMS_VERSION,
+          requiresUpdate: false,
         },
         isLoading: false,
         isInitialized: true,
@@ -162,64 +190,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   acceptTerms: async (version = CURRENT_TERMS_VERSION) => {
-    try {
-      const res = await api.acceptTerms(version);
-      if (res && res.success) {
-        const currentUser = get().user;
-        if (currentUser) {
-          const updatedUser: UserProfile = {
-            ...currentUser,
-            termsAccepted: true,
-            termsVersion: res.termsVersion,
-            termsAcceptedAt: res.acceptedAt,
-          };
-          const updatedStatus: TermsAcceptanceInfo = {
-            accepted: true,
-            isAccepted: true,
-            termsVersion: res.termsVersion,
-            acceptedAt: res.acceptedAt,
-            currentVersion: CURRENT_TERMS_VERSION,
-            requiresUpdate: false,
-          };
-          set({
-            user: updatedUser,
-            termsStatus: updatedStatus,
-          });
-          localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
-          localStorage.setItem('nexo_cached_profile', JSON.stringify(updatedUser));
-          localStorage.setItem(`nexo_terms_accepted_${currentUser.id}`, res.termsVersion);
-        }
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.warn('Backend acceptTerms failed, falling back to local acceptance:', err);
-      const currentUser = get().user;
-      if (currentUser) {
-        const now = new Date().toISOString();
-        const updatedUser: UserProfile = {
-          ...currentUser,
-          termsAccepted: true,
-          termsVersion: version,
-          termsAcceptedAt: now,
-        };
-        const updatedStatus: TermsAcceptanceInfo = {
-          accepted: true,
-          isAccepted: true,
-          termsVersion: version,
-          acceptedAt: now,
-          currentVersion: CURRENT_TERMS_VERSION,
-          requiresUpdate: false,
-        };
-        set({
-          user: updatedUser,
-          termsStatus: updatedStatus,
-        });
-        localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
-        localStorage.setItem(`nexo_terms_accepted_${currentUser.id}`, version);
-      }
-      return true;
+    const currentUser = get().user;
+    if (currentUser?.id) {
+      localStorage.setItem(`nexo_terms_accepted_${currentUser.id}`, version);
     }
+    localStorage.setItem('nexo_terms_accepted', version);
+
+    const now = new Date().toISOString();
+    if (currentUser) {
+      const updatedUser: UserProfile = {
+        ...currentUser,
+        termsAccepted: true,
+        termsVersion: version,
+        termsAcceptedAt: now,
+      };
+      const updatedStatus: TermsAcceptanceInfo = {
+        accepted: true,
+        isAccepted: true,
+        termsVersion: version,
+        acceptedAt: now,
+        currentVersion: CURRENT_TERMS_VERSION,
+        requiresUpdate: false,
+      };
+      set({
+        user: updatedUser,
+        termsStatus: updatedStatus,
+      });
+      localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
+      localStorage.setItem('nexo_cached_profile', JSON.stringify(updatedUser));
+    }
+
+    try {
+      await api.acceptTerms(version);
+    } catch (err) {
+      console.warn('Backend acceptTerms warning (local acceptance preserved):', err);
+    }
+    return true;
   },
 
   checkTermsStatus: async () => {

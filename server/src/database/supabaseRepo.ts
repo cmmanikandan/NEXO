@@ -25,12 +25,22 @@ export class SupabaseRepo {
     this.pool.query('ALTER TABLE persistent_messages ADD COLUMN IF NOT EXISTS reply_to JSONB;').catch((e) => {
       console.warn('Note: reply_to column check:', e.message);
     });
+    this.pool.query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN DEFAULT FALSE;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version VARCHAR(32);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP WITH TIME ZONE;
+    `).then(() => {
+      console.log('✅ Terms columns active in users table');
+    }).catch((e) => {
+      console.error('Error ensuring terms columns in users table:', e.message);
+    });
   }
 
   // 1. Users & Profiles
   async getProfileByFirebaseUid(firebaseUid: string): Promise<UserProfile | null> {
     const res = await this.pool.query(
-      `SELECT u.id, u.firebase_uid, u.anonymous_number, p.display_name, p.avatar_url, p.bio, p.interests, u.created_at, u.updated_at
+      `SELECT u.id, u.firebase_uid, u.anonymous_number, u.terms_accepted, u.terms_version, u.terms_accepted_at,
+              p.display_name, p.avatar_url, p.bio, p.interests, u.created_at, u.updated_at
        FROM users u
        JOIN profiles p ON u.id = p.id
        WHERE u.firebase_uid = $1`,
@@ -47,6 +57,9 @@ export class SupabaseRepo {
       avatarUrl: r.avatar_url,
       bio: r.bio || '',
       interests: r.interests || [],
+      termsAccepted: Boolean(r.terms_accepted),
+      termsVersion: r.terms_version || undefined,
+      termsAcceptedAt: r.terms_accepted_at ? r.terms_accepted_at.toISOString() : undefined,
       createdAt: r.created_at.toISOString(),
       updatedAt: r.updated_at.toISOString(),
     };
@@ -640,30 +653,45 @@ export class SupabaseRepo {
         [termsVersion, userId]
       );
       return true;
-    } catch {
-      return false;
+    } catch (e: any) {
+      console.warn('acceptTerms update warning, checking columns:', e.message);
+      try {
+        await this.pool.query(`
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN DEFAULT FALSE;
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version VARCHAR(32);
+          ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP WITH TIME ZONE;
+          UPDATE users SET terms_accepted = TRUE, terms_version = $1, terms_accepted_at = NOW() WHERE id = $2;
+        `, [termsVersion, userId]);
+        return true;
+      } catch (err2: any) {
+        console.error('acceptTerms failure:', err2.message);
+        return false;
+      }
     }
   }
 
-  async getTermsStatus(userId: string, currentVersion = '2026-09-01'): Promise<{ isAccepted: boolean; currentVersion: string; userVersion?: string; acceptedAt?: string }> {
+  async getTermsStatus(userId: string, currentVersion = '2026-09-01'): Promise<{ accepted: boolean; isAccepted: boolean; currentVersion: string; termsVersion?: string; userVersion?: string; acceptedAt?: string }> {
     try {
       const res = await this.pool.query(
         `SELECT terms_accepted, terms_version, terms_accepted_at FROM users WHERE id = $1`,
         [userId]
       );
       if (res.rows.length === 0) {
-        return { isAccepted: false, currentVersion };
+        return { accepted: false, isAccepted: false, currentVersion };
       }
       const row = res.rows[0];
       const isAccepted = Boolean(row.terms_accepted && row.terms_version === currentVersion);
       return {
+        accepted: isAccepted,
         isAccepted,
         currentVersion,
+        termsVersion: row.terms_version || undefined,
         userVersion: row.terms_version || undefined,
         acceptedAt: row.terms_accepted_at ? row.terms_accepted_at.toISOString() : undefined,
       };
-    } catch {
-      return { isAccepted: false, currentVersion };
+    } catch (e: any) {
+      console.warn('getTermsStatus fallback due to db:', e.message);
+      return { accepted: false, isAccepted: false, currentVersion };
     }
   }
 }

@@ -15,10 +15,18 @@ CREATE TABLE IF NOT EXISTS users (
     firebase_uid VARCHAR(128) UNIQUE NOT NULL,
     anonymous_number INT NOT NULL UNIQUE,
     is_active BOOLEAN DEFAULT TRUE,
+    terms_accepted BOOLEAN DEFAULT FALSE,
+    terms_version VARCHAR(32),
+    terms_accepted_at TIMESTAMP WITH TIME ZONE,
     last_seen_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Idempotent column migrations for existing deployments
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version VARCHAR(32);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMP WITH TIME ZONE;
 
 -- Index for speedy Firebase UID lookups
 CREATE INDEX IF NOT EXISTS idx_users_firebase_uid ON users(firebase_uid);

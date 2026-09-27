@@ -298,8 +298,13 @@ export const App: React.FC = () => {
       localStorage.getItem(`nexo_wizard_completed_${userId}`) === 'true' ||
       localStorage.getItem('nexo_wizard_completed') === 'true';
 
+    const localTermsAccepted =
+      localStorage.getItem(`nexo_terms_accepted_${userId}`) === CURRENT_TERMS_VERSION ||
+      localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION;
+
     const isTermsAccepted = Boolean(
-      currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION
+      (currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION) ||
+      localTermsAccepted
     );
 
     if (!hasCompletedOnboarding) {
@@ -315,8 +320,14 @@ export const App: React.FC = () => {
 
   const handleStartMatching = () => {
     const currentUser = useAuthStore.getState().user;
+    const userId = currentUser?.id || '';
+    const localTermsAccepted =
+      localStorage.getItem(`nexo_terms_accepted_${userId}`) === CURRENT_TERMS_VERSION ||
+      localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION;
+
     const isTermsAccepted = Boolean(
-      currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION
+      (currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION) ||
+      localTermsAccepted
     );
 
     if (!isTermsAccepted) {
@@ -364,9 +375,16 @@ export const App: React.FC = () => {
   }
 
   if (view === 'matching' || view === 'random_chat') {
+    const userId = user?.id || '';
+    const localTermsAccepted =
+      localStorage.getItem(`nexo_terms_accepted_${userId}`) === CURRENT_TERMS_VERSION ||
+      localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION;
+
     const isTermsAccepted = Boolean(
-      user?.termsAccepted && user?.termsVersion === CURRENT_TERMS_VERSION
+      (user?.termsAccepted && user?.termsVersion === CURRENT_TERMS_VERSION) ||
+      localTermsAccepted
     );
+
     if (!isTermsAccepted) {
       return (
         <TermsSafetyPage

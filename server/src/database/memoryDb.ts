@@ -520,13 +520,15 @@ class MemoryDatabase {
     return false;
   }
 
-  getTermsStatus(userId: string, currentVersion = '2026-09-01'): { isAccepted: boolean; currentVersion: string; userVersion?: string; acceptedAt?: string } {
+  getTermsStatus(userId: string, currentVersion = '2026-09-01'): { accepted: boolean; isAccepted: boolean; currentVersion: string; termsVersion?: string; userVersion?: string; acceptedAt?: string } {
     const profile = this.profiles.get(userId);
     const userVersion = profile?.termsVersion;
     const isAccepted = Boolean(profile?.termsAccepted && userVersion === currentVersion);
     return {
+      accepted: isAccepted,
       isAccepted,
       currentVersion,
+      termsVersion: userVersion,
       userVersion,
       acceptedAt: profile?.termsAcceptedAt,
     };
