@@ -40,13 +40,15 @@ export const AvatarImage: React.FC<{
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      className={`${className} object-cover rounded-full shrink-0 select-none`}
-      loading="lazy"
-      onError={() => setHasError(true)}
-    />
+    <div className={`${className} rounded-full overflow-hidden flex items-center justify-center shrink-0 relative`}>
+      <img
+        src={src}
+        alt={alt}
+        className="w-full h-full object-cover object-center rounded-full select-none pointer-events-none scale-[1.42] transform transition-transform duration-200"
+        loading="lazy"
+        onError={() => setHasError(true)}
+      />
+    </div>
   );
 };
 

@@ -119,7 +119,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
 
           {/* Active Preview */}
           <div className="flex justify-center">
-            <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-2xl p-1 bg-white dark:bg-[#18121C]">
+            <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-2xl flex items-center justify-center">
               {renderAvatar(selectedAvatar, 'w-full h-full')}
             </div>
           </div>
