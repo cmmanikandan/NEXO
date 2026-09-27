@@ -46,7 +46,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
           </div>
         </div>
 
-        <h1 className="text-4xl font-black tracking-tight bg-gradient-to-r from-[#5B1B66] via-[#8B3FA3] to-[#20C997] dark:from-[#FFFFFF] dark:via-[#C084FC] dark:to-[#20C997] bg-clip-text text-transparent mb-2">
+        <h1
+          className="text-5xl font-black font-sans tracking-tight bg-gradient-to-r from-[#5B1B66] via-[#7B2B88] to-[#8B3FA3] dark:from-[#FFFFFF] dark:via-[#F1E8F7] dark:to-[#C084FC] bg-clip-text text-transparent mb-2.5 select-none"
+          style={{ letterSpacing: '-0.04em' }}
+        >
           NEXO
         </h1>
 
