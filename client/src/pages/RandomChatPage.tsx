@@ -16,6 +16,7 @@ import { CheckCircle2, UserPlus, Sparkles, LogOut, X } from 'lucide-react';
 import { useVisualViewport } from '../hooks/useVisualViewport';
 import { usePresence } from '../hooks/usePresence';
 import { NexoLogo } from '../components/common/NexoLogo';
+import { MatchingPage } from './MatchingPage';
 
 import { socket } from '../lib/socket';
 import { PublicProfile, MessageReply } from '@shared/types';
@@ -223,62 +224,15 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
     nextPerson();
   };
 
-  // Seamless Matchmaking Screen — shown during initial search, after Skip / Next Person, or when partner left
+  // Seamless Matchmaking Screen with Avatar Radar effects — shown during initial search, after Skip / Next Person, or when partner left
   if (!partner || status === 'matching') {
     return (
-      <div className="fixed inset-0 z-40 flex flex-col justify-between items-center p-6 sm:p-10 bg-[#FAF8FC] dark:bg-[#0F0B12] max-w-lg mx-auto overflow-hidden select-none">
-        {/* Top Header */}
-        <div className="w-full flex items-center justify-between safe-top">
-          <NexoLogo size="sm" />
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#20C997] text-xs font-bold border border-emerald-200/50 dark:border-emerald-800/40">
-            <span className="w-2 h-2 rounded-full bg-[#20C997] animate-ping" />
-            <span>Searching live</span>
-          </div>
-        </div>
-
-        {/* Center Content: Animated circular loader & title */}
-        <div className="flex flex-col items-center text-center my-auto relative animate-in fade-in duration-300">
-          <div className="relative flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44 mb-6">
-            {/* Glowing aura */}
-            <div className="absolute inset-0 rounded-full bg-purple-500/10 dark:bg-purple-500/20 blur-xl animate-pulse" />
-
-            {/* Circular track */}
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-purple-100 dark:border-purple-950/60" />
-
-            {/* Animated spinning purple arc */}
-            <div className="absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-transparent border-t-[#6B1E74] dark:border-t-[#B66CFF] border-r-[#6B1E74] dark:border-r-[#B66CFF] animate-spin [animation-duration:1s]" />
-
-            {/* Sparkle icon at center */}
-            <div className="absolute flex items-center justify-center">
-              <Sparkles className="w-8 h-8 text-[#6B1E74] dark:text-[#B66CFF] animate-pulse" />
-            </div>
-          </div>
-
-          <h2 className="text-xl sm:text-2xl font-black text-[#17131A] dark:text-white mb-2 tracking-tight">
-            Finding someone for you…
-          </h2>
-          <p className="text-sm text-[#74707A] dark:text-[#AAA3B0] max-w-xs leading-relaxed">
-            This usually takes a few seconds.
-          </p>
-        </div>
-
-        {/* Bottom Button: Cancel */}
-        <div className="w-full max-w-xs safe-bottom">
-          <button
-            onClick={() => {
-              cancelMatching();
-              onReturnHome();
-            }}
-            className="w-full py-3.5 rounded-nexo-btn font-bold text-sm border border-purple-200 dark:border-purple-900 text-[#74707A] dark:text-[#AAA3B0] hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-black dark:hover:text-white transition-colors flex items-center justify-center gap-2 btn-press"
-          >
-            <X className="w-4 h-4" />
-            <span>Cancel</span>
-          </button>
-        </div>
-
-        {/* Floating toast notification container */}
-        <NexoToastContainer position="chat" className="bottom-24" />
-      </div>
+      <MatchingPage
+        onCancel={() => {
+          cancelMatching();
+          onReturnHome();
+        }}
+      />
     );
   }
 

@@ -71,10 +71,10 @@ export const MatchingPage: React.FC<MatchingPageProps> = ({ onCancel }) => {
 
         {/* Dynamic Titles */}
         <h2 className="text-2xl sm:text-3xl font-black text-[#17131A] dark:text-white mb-2 tracking-tight">
-          Finding someone new...
+          Finding someone for you…
         </h2>
         <p className="text-sm text-[#74707A] dark:text-[#AAA3B0] max-w-xs leading-relaxed">
-          Matching your avatar with an active online stranger.
+          This usually takes a few seconds.
         </p>
 
         {/* Live scanning status */}
