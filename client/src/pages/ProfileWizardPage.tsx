@@ -179,7 +179,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
           </div>
 
           {/* Avatar Grid */}
-          <div className="grid grid-cols-4 gap-3 justify-items-center max-h-56 overflow-y-auto p-2">
+          <div className="grid grid-cols-4 gap-3 justify-items-center max-h-72 overflow-y-auto p-2">
             {filteredAvatars.map((a) => {
               const isSelected = selectedAvatar === a.id;
               return (

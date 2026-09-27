@@ -104,38 +104,39 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
       <form onSubmit={handleSave} className="space-y-6">
         {/* Avatar Selection Grid with Male/Female filters */}
         <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider">
+          <div className="text-center">
+            <label className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider block">
               Avatar Character
             </label>
-
-            {/* Filter pills */}
-            <div className="flex p-0.5 bg-purple-100/60 dark:bg-purple-950/40 rounded-xl">
-              {(['all', 'male', 'female', 'normal'] as const).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGenderFilter(g)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-all ${
-                    genderFilter === g
-                      ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-xs'
-                      : 'text-[#74707A] dark:text-[#AAA3B0]'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
           </div>
 
           {/* Active Avatar preview */}
-          <div className="flex justify-center py-2">
-            <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-md">
+          <div className="flex justify-center py-1">
+            <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-md flex items-center justify-center">
               {renderAvatar(selectedAvatar, 'w-full h-full')}
             </div>
           </div>
 
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 justify-items-center max-h-52 overflow-y-auto pr-1">
+          {/* Gender Filter Tabs - Directly above the list of avatars */}
+          <div className="flex p-1 bg-purple-100/60 dark:bg-purple-950/40 rounded-2xl max-w-sm mx-auto w-full">
+            {(['all', 'male', 'female', 'normal'] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGenderFilter(g)}
+                className={`flex-1 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
+                  genderFilter === g
+                    ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-sm'
+                    : 'text-[#74707A] dark:text-[#AAA3B0] hover:text-black dark:hover:text-white'
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+
+          {/* List of avatars - clean grid without cut-off */}
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3.5 justify-items-center max-h-72 overflow-y-auto p-1.5">
             {filteredAvatars.map((item) => {
               const isSelected = selectedAvatar === item.id;
               return (
@@ -143,7 +144,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
                   type="button"
                   key={item.id}
                   onClick={() => setSelectedAvatar(item.id)}
-                  className={`relative w-13 h-13 rounded-full overflow-hidden transition-all btn-press ${
+                  className={`relative w-14 h-14 rounded-full overflow-hidden transition-all btn-press flex items-center justify-center ${
                     isSelected
                       ? 'ring-4 ring-[#8B3FA3] ring-offset-2 dark:ring-offset-[#18121C] scale-105'
                       : 'opacity-70 hover:opacity-100'
