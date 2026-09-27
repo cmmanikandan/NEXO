@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Friendship, FriendRequest, Conversation, PersistentMessage, NexoNotification } from '@shared/types';
+import { Friendship, FriendRequest, Conversation, PersistentMessage, NexoNotification, MessageReply } from '@shared/types';
 import { api } from '../lib/api';
 import { socket } from '../lib/socket';
 
@@ -20,7 +20,7 @@ interface FriendsState {
 
   fetchConversations: () => Promise<void>;
   fetchMessages: (conversationId: string) => Promise<void>;
-  sendFriendMessage: (receiverId: string, content: string, conversationId?: string) => Promise<void>;
+  sendFriendMessage: (receiverId: string, content: string, conversationId?: string, replyTo?: MessageReply) => Promise<void>;
 
   fetchNotifications: () => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
@@ -128,8 +128,8 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     }
   },
 
-  sendFriendMessage: async (receiverId: string, content: string, conversationId?: string) => {
-    socket.emit('friend:send', { receiverId, content, conversationId });
+  sendFriendMessage: async (receiverId: string, content: string, conversationId?: string, replyTo?: MessageReply) => {
+    socket.emit('friend:send', { receiverId, content, conversationId, replyTo });
   },
 
   fetchNotifications: async () => {

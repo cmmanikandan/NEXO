@@ -7,7 +7,8 @@ import {
   Conversation,
   BlockedUser,
   UserReport,
-  NexoNotification
+  NexoNotification,
+  MessageReply
 } from '@shared/types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -309,7 +310,12 @@ class MemoryDatabase {
         const partnerId = parts[0] === userId ? parts[1] : parts[0];
         const partnerProfile = this.getPublicProfile(partnerId);
         if (partnerProfile) {
-          const msgs = this.messages.get(conv.id) || [];
+          const rawMsgs = this.messages.get(conv.id) || [];
+          const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+          const msgs = rawMsgs.filter(m => new Date(m.createdAt).getTime() >= oneDayAgo);
+          if (msgs.length !== rawMsgs.length) {
+            this.messages.set(conv.id, msgs);
+          }
           const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : undefined;
           const unreadCount = msgs.filter(m => m.receiverId === userId && !m.isRead).length;
 
@@ -326,7 +332,7 @@ class MemoryDatabase {
     return convs.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }
 
-  addPersistentMessage(conversationId: string, senderId: string, receiverId: string, content: string, imageUrl?: string): PersistentMessage {
+  addPersistentMessage(conversationId: string, senderId: string, receiverId: string, content: string, imageUrl?: string, replyTo?: MessageReply): PersistentMessage {
     const msgs = this.messages.get(conversationId) || [];
     const msg: PersistentMessage = {
       id: uuidv4(),
@@ -337,6 +343,7 @@ class MemoryDatabase {
       imageUrl,
       isRead: false,
       createdAt: new Date().toISOString(),
+      replyTo,
     };
     msgs.push(msg);
     this.messages.set(conversationId, msgs);
@@ -362,7 +369,12 @@ class MemoryDatabase {
 
   getMessages(conversationId: string, limit = 50): PersistentMessage[] {
     const msgs = this.messages.get(conversationId) || [];
-    return msgs.slice(-limit);
+    const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
+    const recentMsgs = msgs.filter(m => new Date(m.createdAt).getTime() >= oneDayAgo);
+    if (recentMsgs.length !== msgs.length) {
+      this.messages.set(conversationId, recentMsgs);
+    }
+    return recentMsgs.slice(-limit);
   }
 
   markMessagesAsRead(conversationId: string, userId: string) {

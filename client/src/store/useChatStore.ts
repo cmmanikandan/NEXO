@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { PublicProfile, TemporaryMessage } from '@shared/types';
+import { PublicProfile, TemporaryMessage, MessageReply } from '@shared/types';
 import { socket } from '../lib/socket';
 import { useAuthStore, registerWithSocket } from './useAuthStore';
 
@@ -15,7 +15,7 @@ interface ChatState {
 
   startMatching: () => void;
   cancelMatching: () => void;
-  sendTemporaryMessage: (content: string) => void;
+  sendTemporaryMessage: (content: string, replyTo?: MessageReply) => void;
   setTyping: (isTyping: boolean) => void;
   nextPerson: () => void;
   leaveChat: () => void;
@@ -63,11 +63,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ status: 'idle' });
   },
 
-  sendTemporaryMessage: (content: string) => {
+  sendTemporaryMessage: (content: string, replyTo?: MessageReply) => {
     const { roomId } = get();
     if (!roomId || !content.trim()) return;
 
-    socket.emit('chat:send', { roomId, content: content.trim() });
+    socket.emit('chat:send', { roomId, content: content.trim(), replyTo });
   },
 
   setTyping: (isTyping: boolean) => {

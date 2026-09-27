@@ -103,7 +103,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 4. Temporary Random Chat - Send Message (NEVER saved to permanent DB)
-    socket.on('chat:send', ({ roomId, content }) => {
+    socket.on('chat:send', ({ roomId, content, replyTo }) => {
       const userData = socketUserMap.get(socket.id);
       if (!userData || !content || !content.trim()) return;
 
@@ -114,6 +114,11 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         senderId: userData.userId,
         content: trimmed,
         timestamp: Date.now(),
+        replyTo: replyTo ? {
+          id: replyTo.id,
+          senderName: replyTo.senderName,
+          content: replyTo.content.slice(0, 200),
+        } : undefined,
       };
 
       // Broadcast only to members of the temporary room
@@ -177,8 +182,61 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       socket.leave(roomId);
     });
 
+    // 8. Temporary Random Chat - Instant In-Chat Friend Request
+    socket.on('chat:friendRequest', async ({ roomId }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      const roomData = matchmaker.getRoomByUserId(userData.userId);
+      const partner = roomData ? (roomData.room.userA.userId === userData.userId ? roomData.room.userB : roomData.room.userA) : null;
+
+      let requestId = `req_${uuidv4()}`;
+      if (partner) {
+        try {
+          const req = await db.sendFriendRequest(userData.userId, partner.userId);
+          requestId = req.id;
+        } catch (e) {
+          // ignore duplicate request
+        }
+      }
+
+      socket.to(roomId).emit('chat:friendRequest', {
+        sender: userData.profile,
+        requestId,
+      });
+    });
+
+    // 9. Temporary Random Chat - Instant In-Chat Friend Response
+    socket.on('chat:friendResponse', async ({ roomId, accept, requestId }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      const roomData = matchmaker.getRoomByUserId(userData.userId);
+      const partner = roomData ? (roomData.room.userA.userId === userData.userId ? roomData.room.userB : roomData.room.userA) : null;
+
+      if (partner) {
+        try {
+          if (accept) {
+            if (requestId) {
+              await db.respondFriendRequest(requestId, true);
+            }
+          } else if (requestId) {
+            await db.respondFriendRequest(requestId, false);
+          }
+        } catch (e) {
+          console.warn('Friend response db error:', e);
+        }
+      }
+
+      // Broadcast response to both users in the room
+      io.to(roomId).emit('chat:friendResponse', {
+        accepted: accept,
+        responderName: userData.profile.displayName,
+      });
+    });
+
     // 8. Persistent Friend Chat - Send Message
-    socket.on('friend:send', async ({ receiverId, content, conversationId }) => {
+    socket.on('friend:send', async ({ receiverId, content, conversationId, replyTo }) => {
       const userData = socketUserMap.get(socket.id);
       if (!userData || !content.trim()) return;
 
@@ -189,7 +247,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         ? { id: conversationId }
         : await db.getOrCreateConversation(userData.userId, receiverId);
 
-      const msg = await db.addPersistentMessage(conv.id, userData.userId, receiverId, content.trim());
+      const msg = await db.addPersistentMessage(conv.id, userData.userId, receiverId, content.trim(), undefined, replyTo);
 
       socket.emit('friend:message', msg);
 

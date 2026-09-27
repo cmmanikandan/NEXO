@@ -38,6 +38,12 @@ export interface FriendRequest {
   createdAt: string;
 }
 
+export interface MessageReply {
+  id: string;
+  senderName: string;
+  content: string;
+}
+
 // Temporary Random Chat Message (NEVER saved to permanent DB)
 export interface TemporaryMessage {
   id: string;
@@ -45,6 +51,7 @@ export interface TemporaryMessage {
   senderId: string;
   content: string;
   timestamp: number;
+  replyTo?: MessageReply;
 }
 
 // Persistent Friend Chat Message (Saved to Supabase DB)
@@ -57,6 +64,7 @@ export interface PersistentMessage {
   imageUrl?: string;
   isRead: boolean;
   createdAt: string;
+  replyTo?: MessageReply;
 }
 
 export interface Conversation {
@@ -125,6 +133,8 @@ export interface ServerToClientEvents {
   'chat:message': (message: TemporaryMessage) => void;
   'chat:typing': (data: { senderId: string; isTyping: boolean }) => void;
   'chat:partnerLeft': (data: { reason: 'next' | 'disconnected' | 'left' }) => void;
+  'chat:friendRequest': (data: { sender: PublicProfile; requestId: string }) => void;
+  'chat:friendResponse': (data: { accepted: boolean; responderName: string }) => void;
 
   // Friend persistent Chat
   'friend:message': (message: PersistentMessage) => void;
@@ -149,13 +159,15 @@ export interface ClientToServerEvents {
   'match:cancel': () => void;
 
   // Temporary Random Chat
-  'chat:send': (data: { roomId: string; content: string }) => void;
+  'chat:send': (data: { roomId: string; content: string; replyTo?: MessageReply }) => void;
   'chat:typing': (data: { roomId: string; isTyping: boolean }) => void;
   'chat:next': (data: { roomId: string }) => void;
   'chat:leave': (data: { roomId: string }) => void;
+  'chat:friendRequest': (data: { roomId: string }) => void;
+  'chat:friendResponse': (data: { roomId: string; accept: boolean; requestId?: string }) => void;
 
   // Friend Real-Time Chat
-  'friend:send': (data: { receiverId: string; content: string; conversationId?: string }) => void;
+  'friend:send': (data: { receiverId: string; content: string; conversationId?: string; replyTo?: MessageReply }) => void;
   'friend:typing': (data: { receiverId: string; conversationId: string; isTyping: boolean }) => void;
 
   // Friend Requests (in-chat or outside)

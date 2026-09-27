@@ -3,6 +3,7 @@ import { X, Radio, Sparkles } from 'lucide-react';
 import { NexoLogo } from '../components/common/NexoLogo';
 import { useAuthStore } from '../store/useAuthStore';
 import { renderAvatar } from '../lib/avatars';
+import { NexoToastContainer } from '../components/common/NexoToastContainer';
 
 interface MatchingPageProps {
   onCancel: () => void;
@@ -93,6 +94,9 @@ export const MatchingPage: React.FC<MatchingPageProps> = ({ onCancel }) => {
           <span>Cancel</span>
         </button>
       </div>
+
+      {/* Floating NEXO Toast Notification Container - does not block animation */}
+      <NexoToastContainer position="global" className="bottom-24" />
     </div>
   );
 };

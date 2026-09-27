@@ -5,7 +5,6 @@ import { ChatInput } from '../components/chat/ChatInput';
 import { NextButton } from '../components/chat/NextButton';
 import { TypingIndicator } from '../components/chat/TypingIndicator';
 import { ProfilePreviewModal } from '../components/modals/ProfilePreviewModal';
-import { FriendRequestModal } from '../components/modals/FriendRequestModal';
 import { LeaveChatModal } from '../components/modals/LeaveChatModal';
 import { ReportModal } from '../components/modals/ReportModal';
 import { BlockModal } from '../components/modals/BlockModal';
@@ -13,6 +12,11 @@ import { useChatStore } from '../store/useChatStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { ArrowLeft, User, CheckCircle2, UserPlus, Sparkles, LogOut } from 'lucide-react';
+
+import { socket } from '../lib/socket';
+import { PublicProfile, MessageReply } from '@shared/types';
+import { NexoToastContainer } from '../components/common/NexoToastContainer';
+import { nexoToast } from '../store/useToastStore';
 
 interface RandomChatPageProps {
   onReturnHome: () => void;
@@ -23,6 +27,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
   const {
     status,
     partner,
+    roomId,
     messages,
     isPartnerTyping,
     partnerLeftReason,
@@ -36,27 +41,97 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
 
   // Modals state
   const [showProfilePreview, setShowProfilePreview] = useState(false);
-  const [showFriendRequestModal, setShowFriendRequestModal] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showBlockModal, setShowBlockModal] = useState(false);
-  const [requestSent, setRequestSent] = useState(false);
 
-  // Toast for match found
-  const [showMatchToast, setShowMatchToast] = useState(true);
+  // In-chat Friend Request state
+  const [incomingFriendRequest, setIncomingFriendRequest] = useState<{ sender: PublicProfile; requestId: string } | null>(null);
+  const [requestStatus, setRequestStatus] = useState<'none' | 'sent' | 'accepted' | 'declined'>('none');
+  const [responseNotice, setResponseNotice] = useState<string | null>(null);
 
+  // Message reply state
+  const [replyingTo, setReplyingTo] = useState<MessageReply | null>(null);
+
+  // Trigger match found toast on initial partner connect
   useEffect(() => {
-    const t = setTimeout(() => setShowMatchToast(false), 3000);
-    return () => clearTimeout(t);
+    if (partner) {
+      nexoToast.matchFound(partner.displayName);
+    }
   }, [partner?.id]);
 
-  const handleSendFriendRequest = async () => {
-    if (!partner) return;
-    const ok = await sendFriendRequest(partner.id);
-    if (ok) {
-      setRequestSent(true);
-      setShowFriendRequestModal(false);
+  // Listen for real-time in-chat friend request and responses
+  useEffect(() => {
+    const handleInChatRequest = (data: { sender: PublicProfile; requestId: string }) => {
+      setIncomingFriendRequest(data);
+    };
+
+    const handleInChatResponse = ({ accepted, responderName }: { accepted: boolean; responderName: string }) => {
+      if (accepted) {
+        setRequestStatus('accepted');
+        nexoToast.requestAccepted(responderName || partner?.displayName);
+        setResponseNotice(`🎉 Friend request accepted! You and ${responderName || partner?.displayName} are now friends.`);
+        useFriendsStore.getState().fetchFriends();
+      } else {
+        setRequestStatus('declined');
+        setResponseNotice(`Friend request was declined.`);
+        setTimeout(() => setResponseNotice(null), 3500);
+      }
+      setIncomingFriendRequest(null);
+    };
+
+    socket.on('chat:friendRequest', handleInChatRequest);
+    socket.on('chat:friendResponse', handleInChatResponse);
+
+    return () => {
+      socket.off('chat:friendRequest', handleInChatRequest);
+      socket.off('chat:friendResponse', handleInChatResponse);
+    };
+  }, [partner?.displayName]);
+
+  // Automatically move opposite connected person to next when partner skips
+  useEffect(() => {
+    if (status === 'partner_left') {
+      const timer = setTimeout(() => {
+        handleNextClick();
+      }, 1200);
+      return () => clearTimeout(timer);
     }
+  }, [status]);
+
+  const handleSendFriendRequest = async () => {
+    if (!partner || !roomId) return;
+    setRequestStatus('sent');
+    nexoToast.requestSent();
+    socket.emit('chat:friendRequest', { roomId });
+    await sendFriendRequest(partner.id);
+  };
+
+  const handleAcceptIncomingRequest = async () => {
+    if (!incomingFriendRequest || !roomId) return;
+    socket.emit('chat:friendResponse', {
+      roomId,
+      accept: true,
+      requestId: incomingFriendRequest.requestId,
+    });
+    setRequestStatus('accepted');
+    setIncomingFriendRequest(null);
+    nexoToast.requestAccepted(partner?.displayName);
+    setResponseNotice(`🎉 Friend request accepted! You and ${partner?.displayName} are now friends.`);
+    useFriendsStore.getState().fetchFriends();
+  };
+
+  const handleDeclineIncomingRequest = async () => {
+    if (!incomingFriendRequest || !roomId) return;
+    socket.emit('chat:friendResponse', {
+      roomId,
+      accept: false,
+      requestId: incomingFriendRequest.requestId,
+    });
+    setRequestStatus('declined');
+    setIncomingFriendRequest(null);
+    setResponseNotice(`Friend request declined.`);
+    setTimeout(() => setResponseNotice(null), 3000);
   };
 
   const handleLeaveHome = () => {
@@ -65,24 +140,22 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
     onReturnHome();
   };
 
-  const handleFindAnother = () => {
-    setShowLeaveModal(false);
-    setRequestSent(false);
-    nextPerson();
-  };
-
   const handleNextClick = () => {
-    setRequestSent(false);
+    nexoToast.skipped();
+    setRequestStatus('none');
+    setIncomingFriendRequest(null);
+    setResponseNotice(null);
+    setReplyingTo(null);
     nextPerson();
   };
 
   if (!partner) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen p-4 text-center">
+      <div className="flex flex-col items-center justify-center h-[100dvh] p-4 text-center">
         <p className="text-sm text-gray-500 mb-4">No active conversation.</p>
         <button
           onClick={onReturnHome}
-          className="px-6 py-2.5 rounded-full bg-[#5B1B66] text-white text-sm font-semibold"
+          className="px-6 py-2.5 rounded-full bg-[#5B1B66] text-white text-sm font-semibold btn-press shadow-md"
         >
           Return Home
         </button>
@@ -91,17 +164,9 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
   }
 
   return (
-    <div className="flex flex-col h-screen max-w-2xl mx-auto bg-[#FAF8FC] dark:bg-[#0F0B12] relative overflow-hidden">
-      {/* Match Found Toast Notification */}
-      {showMatchToast && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-[#20C997] text-white px-4 py-2 rounded-full shadow-lg text-xs font-bold flex items-center gap-2 animate-in fade-in slide-in-from-top duration-300">
-          <CheckCircle2 className="w-4 h-4" />
-          <span>You're connected! Someone new is ready to chat.</span>
-        </div>
-      )}
-
+    <div className="fixed inset-0 h-[100dvh] max-h-[100dvh] max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20">
       {/* Header */}
-      <header className="flex items-center justify-between px-4 py-3 bg-white/90 dark:bg-[#18121C]/90 backdrop-blur-md border-b border-purple-100/70 dark:border-purple-950/60 z-30 shrink-0">
+      <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl border-b border-purple-100/70 dark:border-purple-950/60 z-30 shrink-0 safe-top">
         {/* Stranger Profile preview button */}
         <div
           onClick={() => setShowProfilePreview(true)}
@@ -127,17 +192,33 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
         <div className="flex items-center gap-2">
           {/* Quick Friend Request */}
           <button
-            onClick={() => setShowFriendRequestModal(true)}
-            disabled={requestSent}
-            className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-[#5B1B66] dark:text-[#EEDCF5] hover:bg-purple-100 transition-colors btn-press text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            onClick={handleSendFriendRequest}
+            disabled={requestStatus !== 'none'}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all btn-press ${
+              requestStatus === 'accepted'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                : requestStatus === 'sent'
+                ? 'bg-purple-50 dark:bg-purple-950/40 text-[#8B3FA3] dark:text-[#C084FC] border border-purple-200 dark:border-purple-800 opacity-80'
+                : 'bg-purple-50 dark:bg-purple-950/40 text-[#5B1B66] dark:text-[#EEDCF5] hover:bg-purple-100 dark:hover:bg-purple-900/50'
+            }`}
             title="Send Friend Request"
           >
-            {requestSent ? (
-              <Sparkles className="w-4 h-4 text-yellow-400" />
+            {requestStatus === 'accepted' ? (
+              <>
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Friends</span>
+              </>
+            ) : requestStatus === 'sent' ? (
+              <>
+                <Sparkles className="w-3.5 h-3.5 text-yellow-400 animate-pulse" />
+                <span>Sent</span>
+              </>
             ) : (
-              <UserPlus className="w-4 h-4" />
+              <>
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Add Friend</span>
+              </>
             )}
-            <span className="hidden sm:inline">{requestSent ? 'Sent' : 'Add Friend'}</span>
           </button>
 
           {/* Leave Button */}
@@ -151,13 +232,66 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
         </div>
       </header>
 
+      {/* Real-time Incoming Friend Request Card (Top Banner) */}
+      {incomingFriendRequest && (
+        <div className="mx-4 mt-2.5 p-3 bg-white dark:bg-[#18121C] rounded-2xl border-2 border-purple-300 dark:border-purple-700 shadow-xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-3 z-30">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-full overflow-hidden shrink-0 border border-purple-200 dark:border-purple-800">
+              {renderAvatar(incomingFriendRequest.sender.avatarUrl, 'w-full h-full')}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#17131A] dark:text-white truncate">
+                {incomingFriendRequest.sender.displayName} sent you a friend request!
+              </p>
+              <p className="text-[10px] text-gray-500 dark:text-gray-400">Add as friend & message anytime</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={handleAcceptIncomingRequest}
+              className="px-3 py-1.5 rounded-full bg-[#20C997] hover:bg-[#1bb386] text-white text-xs font-bold shadow-sm transition-colors btn-press"
+            >
+              Accept
+            </button>
+            <button
+              onClick={handleDeclineIncomingRequest}
+              className="px-2.5 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/20 text-gray-600 dark:text-gray-300 text-xs font-semibold transition-colors btn-press"
+            >
+              Decline
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Response Notice Banner */}
+      {responseNotice && (
+        <div className={`mx-4 mt-2 p-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 animate-in fade-in slide-in-from-top-2 z-20 ${
+          requestStatus === 'accepted'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+            : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300'
+        }`}>
+          {requestStatus === 'accepted' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : null}
+          <span>{responseNotice}</span>
+        </div>
+      )}
+
+      {/* Friend Request Sent Pending notice */}
+      {requestStatus === 'sent' && !responseNotice && (
+        <div className="mx-4 mt-2 p-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs font-semibold text-[#8B3FA3] dark:text-[#C084FC] flex items-center justify-center gap-2 animate-in fade-in slide-in-from-top-2 z-20">
+          <span className="w-2 h-2 rounded-full bg-[#8B3FA3] animate-pulse" />
+          <span>Friend request sent to {partner.displayName}... Waiting for response</span>
+        </div>
+      )}
+
       {/* Main Real-time Message Stream */}
-      <div className="flex-1 flex flex-col min-h-0 bg-[#FAF8FC] dark:bg-[#0F0B12]">
+      <div className="flex-1 flex flex-col min-h-0 bg-[#FAF8FC] dark:bg-[#0F0B12] relative overflow-hidden">
         <ChatMessageList
           messages={messages}
           currentUserId={currentUserId}
           partnerAvatar={partner.avatarUrl}
+          partnerName={partner.displayName}
           isEphemeral={true}
+          onReply={setReplyingTo}
         />
 
         {/* Partner Typing status */}
@@ -182,10 +316,13 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
             </button>
           </div>
         )}
+
+        {/* Floating NEXO Toast Notification Container - Floats directly above bottom composer */}
+        <NexoToastContainer position="chat" className="bottom-2" />
       </div>
 
       {/* Bottom Sticky Action: NEXT PERSON & Message Composer */}
-      <div className="shrink-0 flex flex-col border-t border-purple-100/70 dark:border-purple-950/60 bg-white dark:bg-[#18121C]">
+      <div className="shrink-0 flex flex-col border-t border-purple-100/70 dark:border-purple-950/60 bg-white dark:bg-[#18121C] z-30">
         {/* Prominent NEXT PERSON Action Bar */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-purple-50 via-white to-purple-50 dark:from-purple-950/30 dark:via-[#18121C] dark:to-purple-950/30 border-b border-purple-100/40 dark:border-purple-950/40">
           <span className="text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0] flex items-center gap-1.5">
@@ -198,10 +335,15 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
 
         {/* Message Composer */}
         <ChatInput
-          onSendMessage={sendTemporaryMessage}
+          onSendMessage={(content, replyTo) => {
+            sendTemporaryMessage(content, replyTo);
+            setReplyingTo(null);
+          }}
           onTyping={setTyping}
           placeholder="Message..."
           disabled={status === 'partner_left'}
+          replyingTo={replyingTo}
+          onCancelReply={() => setReplyingTo(null)}
         />
       </div>
 
@@ -212,7 +354,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
         onClose={() => setShowProfilePreview(false)}
         onAddFriend={() => {
           setShowProfilePreview(false);
-          setShowFriendRequestModal(true);
+          handleSendFriendRequest();
         }}
         onReport={() => {
           setShowProfilePreview(false);
@@ -222,20 +364,13 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
           setShowProfilePreview(false);
           setShowBlockModal(true);
         }}
-        isRequestSent={requestSent}
-      />
-
-      <FriendRequestModal
-        isOpen={showFriendRequestModal}
-        partnerName={partner.displayName}
-        onConfirm={handleSendFriendRequest}
-        onClose={() => setShowFriendRequestModal(false)}
+        isRequestSent={requestStatus !== 'none'}
       />
 
       <LeaveChatModal
         isOpen={showLeaveModal}
         onLeaveHome={handleLeaveHome}
-        onFindAnother={handleFindAnother}
+        onFindAnother={handleNextClick}
         onClose={() => setShowLeaveModal(false)}
       />
 

@@ -5,6 +5,8 @@ import { useFriendsStore } from './store/useFriendsStore';
 import { socket } from './lib/socket';
 import { Friendship } from '@shared/types';
 import { sendPushNotification, requestNotificationPermission } from './lib/notifications';
+import { NexoToastContainer } from './components/common/NexoToastContainer';
+import { nexoToast } from './store/useToastStore';
 
 // Layout
 import { DesktopSidebar, TabType } from './components/layout/DesktopSidebar';
@@ -169,6 +171,20 @@ export const App: React.FC = () => {
       sendPushNotification('Friend Message 💬', {
         body: msg.content,
       });
+
+      // Show in-app NEXO toast if not currently viewing this chat
+      const currentActive = activeFriendship;
+      if (view !== 'friend_chat' || currentActive?.friendId !== msg.senderId) {
+        const senderFriend = useFriendsStore.getState().friends.find((f) => f.friendId === msg.senderId);
+        const senderName = senderFriend?.friend?.displayName || 'Friend';
+        nexoToast.message(senderName, msg.content, () => {
+          if (senderFriend) {
+            handleOpenFriendChat(senderFriend);
+          } else {
+            navigateTab('chats');
+          }
+        });
+      }
     });
 
     socket.on('friend:onlineStatus', ({ userId, isOnline }) => {
@@ -177,13 +193,18 @@ export const App: React.FC = () => {
 
     socket.on('friend:requestReceived', (req) => {
       handleNewRequest(req);
+      const senderName = req.sender?.displayName || 'Someone';
+      nexoToast.newRequest(senderName, () => {
+        navigateTab('friends');
+      });
       sendPushNotification('New Friend Request 👋', {
-        body: `${req.sender?.displayName || 'Someone'} sent you a friend request`,
+        body: `${senderName} sent you a friend request`,
       });
     });
 
     socket.on('friend:requestAccepted', ({ friendship }) => {
       handleRequestAccepted(friendship);
+      nexoToast.requestAccepted(friendship.friend?.displayName);
       sendPushNotification('Friend Request Accepted! 🎉', {
         body: 'You are now friends and can message anytime.',
       });
@@ -410,6 +431,9 @@ export const App: React.FC = () => {
       <main className="flex-1 min-w-0 max-w-4xl mx-auto overflow-y-auto w-full">
         {renderTabContent()}
       </main>
+
+      {/* Global NEXO Floating Notification / Toast Container */}
+      <NexoToastContainer position="global" />
     </div>
   );
 };

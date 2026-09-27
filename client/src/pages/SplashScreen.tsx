@@ -53,19 +53,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
           NEXO
         </h1>
 
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100/60 dark:bg-purple-950/50 text-[#8B3FA3] dark:text-[#C084FC] text-xs font-bold tracking-widest uppercase">
-          <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
+        <div className="flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#5B1B66]/10 dark:bg-purple-900/40 border border-[#5B1B66]/20 dark:border-purple-700/40 text-[#5B1B66] dark:text-[#EEDCF5] text-[11px] font-extrabold tracking-[0.2em] uppercase select-none shadow-sm">
+          <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span>Meet. Chat. Next.</span>
         </div>
       </div>
 
-      {/* Circle / Dot Loader (No progress bar) */}
+      {/* Circle / Dot Loader */}
       <div className="flex flex-col items-center gap-3 safe-bottom">
-        {/* Animated Bouncing Dots & Spinning Circle */}
+        {/* Animated Bouncing Brand Dots */}
         <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-[#5B1B66] dark:bg-[#C084FC] animate-bounce [animation-delay:-0.3s]" />
-          <span className="w-3 h-3 rounded-full bg-[#8B3FA3] dark:bg-[#A855C7] animate-bounce [animation-delay:-0.15s]" />
-          <span className="w-3 h-3 rounded-full bg-[#20C997] animate-bounce" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#5B1B66] dark:bg-[#C084FC] animate-bounce [animation-delay:-0.3s]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#8B3FA3] dark:bg-[#D8B4FE] animate-bounce [animation-delay:-0.15s]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#5B1B66] dark:bg-[#C084FC] animate-bounce" />
         </div>
 
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0]">

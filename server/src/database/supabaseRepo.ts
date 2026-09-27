@@ -8,7 +8,8 @@ import {
   Conversation,
   BlockedUser,
   UserReport,
-  NexoNotification
+  NexoNotification,
+  MessageReply
 } from '@shared/types';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -19,6 +20,12 @@ const pool = new Pool({
 
 export class SupabaseRepo {
   private pool = pool;
+
+  constructor() {
+    this.pool.query('ALTER TABLE persistent_messages ADD COLUMN IF NOT EXISTS reply_to JSONB;').catch((e) => {
+      console.warn('Note: reply_to column check:', e.message);
+    });
+  }
 
   // 1. Users & Profiles
   async getProfileByFirebaseUid(firebaseUid: string): Promise<UserProfile | null> {
@@ -329,9 +336,9 @@ export class SupabaseRepo {
       `SELECT c.id, c.updated_at,
               CASE WHEN c.user1_id = $1 THEN c.user2_id ELSE c.user1_id END as friend_id,
               u.anonymous_number, p.display_name, p.avatar_url, p.bio, p.interests,
-              (SELECT content FROM persistent_messages pm WHERE pm.conversation_id = c.id ORDER BY pm.created_at DESC LIMIT 1) as last_content,
-              (SELECT created_at FROM persistent_messages pm WHERE pm.conversation_id = c.id ORDER BY pm.created_at DESC LIMIT 1) as last_time,
-              (SELECT count(*) FROM persistent_messages pm WHERE pm.conversation_id = c.id AND pm.receiver_id = $1 AND pm.is_read = FALSE) as unread_count
+              (SELECT content FROM persistent_messages pm WHERE pm.conversation_id = c.id AND pm.created_at >= NOW() - INTERVAL '24 hours' ORDER BY pm.created_at DESC LIMIT 1) as last_content,
+              (SELECT created_at FROM persistent_messages pm WHERE pm.conversation_id = c.id AND pm.created_at >= NOW() - INTERVAL '24 hours' ORDER BY pm.created_at DESC LIMIT 1) as last_time,
+              (SELECT count(*) FROM persistent_messages pm WHERE pm.conversation_id = c.id AND pm.receiver_id = $1 AND pm.is_read = FALSE AND pm.created_at >= NOW() - INTERVAL '24 hours') as unread_count
        FROM conversations c
        JOIN users u ON (CASE WHEN c.user1_id = $1 THEN c.user2_id ELSE c.user1_id END) = u.id
        JOIN profiles p ON u.id = p.id
@@ -364,18 +371,36 @@ export class SupabaseRepo {
     }));
   }
 
-  async addPersistentMessage(conversationId: string, senderId: string, receiverId: string, content: string, imageUrl?: string): Promise<PersistentMessage> {
+  async addPersistentMessage(conversationId: string, senderId: string, receiverId: string, content: string, imageUrl?: string, replyTo?: MessageReply): Promise<PersistentMessage> {
     const id = uuidv4();
-    const res = await this.pool.query(
-      `INSERT INTO persistent_messages (id, conversation_id, sender_id, receiver_id, content, image_url, is_read)
-       VALUES ($1, $2, $3, $4, $5, $6, FALSE)
-       RETURNING *`,
-      [id, conversationId, senderId, receiverId, content, imageUrl || null]
-    );
+    let res;
+    try {
+      res = await this.pool.query(
+        `INSERT INTO persistent_messages (id, conversation_id, sender_id, receiver_id, content, image_url, is_read, reply_to)
+         VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7)
+         RETURNING *`,
+        [id, conversationId, senderId, receiverId, content, imageUrl || null, replyTo ? JSON.stringify(replyTo) : null]
+      );
+    } catch (e) {
+      // Fallback if reply_to column is pending migration
+      res = await this.pool.query(
+        `INSERT INTO persistent_messages (id, conversation_id, sender_id, receiver_id, content, image_url, is_read)
+         VALUES ($1, $2, $3, $4, $5, $6, FALSE)
+         RETURNING *`,
+        [id, conversationId, senderId, receiverId, content, imageUrl || null]
+      );
+    }
 
     await this.pool.query(`UPDATE conversations SET updated_at = NOW() WHERE id = $1`, [conversationId]);
 
     const msg = res.rows[0];
+    let parsedReplyTo: MessageReply | undefined = undefined;
+    if (msg.reply_to) {
+      parsedReplyTo = typeof msg.reply_to === 'string' ? JSON.parse(msg.reply_to) : msg.reply_to;
+    } else if (replyTo) {
+      parsedReplyTo = replyTo;
+    }
+
     return {
       id: msg.id,
       conversationId: msg.conversation_id,
@@ -385,12 +410,25 @@ export class SupabaseRepo {
       imageUrl: msg.image_url,
       isRead: msg.is_read,
       createdAt: msg.created_at.toISOString(),
+      replyTo: parsedReplyTo,
     };
   }
 
   async getMessages(conversationId: string, limit = 50): Promise<PersistentMessage[]> {
+    // 24-hour auto-delete: purge messages older than 24 hours
+    try {
+      await this.pool.query(
+        `DELETE FROM persistent_messages WHERE created_at < NOW() - INTERVAL '24 hours'`
+      );
+    } catch (e) {
+      // non-fatal
+    }
+
+    // Only select messages from the last 24 hours
     const res = await this.pool.query(
-      `SELECT * FROM persistent_messages WHERE conversation_id = $1 ORDER BY created_at ASC LIMIT $2`,
+      `SELECT * FROM persistent_messages 
+       WHERE conversation_id = $1 AND created_at >= NOW() - INTERVAL '24 hours' 
+       ORDER BY created_at ASC LIMIT $2`,
       [conversationId, limit]
     );
 
@@ -403,6 +441,7 @@ export class SupabaseRepo {
       imageUrl: msg.image_url,
       isRead: msg.is_read,
       createdAt: msg.created_at.toISOString(),
+      replyTo: msg.reply_to ? (typeof msg.reply_to === 'string' ? JSON.parse(msg.reply_to) : msg.reply_to) : undefined,
     }));
   }
 
