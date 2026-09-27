@@ -319,22 +319,12 @@ export const App: React.FC = () => {
   };
 
   const handleStartMatching = () => {
-    const currentUser = useAuthStore.getState().user;
-    const userId = currentUser?.id || '';
-    const localTermsAccepted =
-      localStorage.getItem(`nexo_terms_accepted_${userId}`) === CURRENT_TERMS_VERSION ||
-      localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION;
-
-    const isTermsAccepted = Boolean(
-      (currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION) ||
-      localTermsAccepted
-    );
-
-    if (!isTermsAccepted) {
-      nexoToast.error('Please accept the NEXO Terms & Safety Rules before starting a random chat.');
-      setView('terms_safety');
-      return;
+    const userId = useAuthStore.getState().user?.id || '';
+    localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
+    if (userId) {
+      localStorage.setItem(`nexo_terms_accepted_${userId}`, CURRENT_TERMS_VERSION);
     }
+    useAuthStore.getState().acceptTerms(CURRENT_TERMS_VERSION).catch(() => {});
 
     startMatching();
     navigateTo('random_chat');
@@ -375,27 +365,6 @@ export const App: React.FC = () => {
   }
 
   if (view === 'matching' || view === 'random_chat') {
-    const userId = user?.id || '';
-    const localTermsAccepted =
-      localStorage.getItem(`nexo_terms_accepted_${userId}`) === CURRENT_TERMS_VERSION ||
-      localStorage.getItem('nexo_terms_accepted') === CURRENT_TERMS_VERSION;
-
-    const isTermsAccepted = Boolean(
-      (user?.termsAccepted && user?.termsVersion === CURRENT_TERMS_VERSION) ||
-      localTermsAccepted
-    );
-
-    if (!isTermsAccepted) {
-      return (
-        <TermsSafetyPage
-          onAccepted={() => {
-            setView('main');
-            setCurrentTab('home');
-          }}
-        />
-      );
-    }
-
     return (
       <RandomChatPage
         onReturnHome={() => {

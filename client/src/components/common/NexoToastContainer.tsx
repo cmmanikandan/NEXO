@@ -32,14 +32,14 @@ export const NexoToastContainer: React.FC<NexoToastContainerProps> = ({
   return (
     <div
       className={cn(
-        'pointer-events-none z-50 flex flex-col items-center gap-2.5 transition-all',
+        'pointer-events-none z-50 flex flex-col gap-2 transition-all',
         position === 'chat'
-          ? 'absolute bottom-3 left-0 right-0 w-full px-3.5 sm:px-4'
-          : 'fixed bottom-4 sm:bottom-6 left-0 right-0 w-full px-4 safe-bottom',
+          ? 'absolute bottom-3 left-0 right-0 w-full px-3.5 sm:px-4 items-center'
+          : 'fixed top-4 sm:top-6 right-0 sm:right-6 left-0 sm:left-auto w-full sm:w-auto px-3.5 sm:px-0 safe-top items-center sm:items-end',
         className
       )}
     >
-      <div className="w-full flex flex-col items-center gap-2.5 max-w-[620px] mx-auto">
+      <div className="w-full sm:w-auto flex flex-col items-center sm:items-end gap-2 max-w-[480px]">
         {toasts.map((toast) => (
           <SingleToast key={toast.id} toast={toast} onDismiss={() => removeToast(toast.id)} />
         ))}
@@ -68,63 +68,63 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
     setIsExiting(true);
     setTimeout(() => {
       onDismiss();
-    }, 200);
+    }, 150);
   };
 
   const renderIcon = (type: NexoToastType) => {
     switch (type) {
       case 'match_found':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
-            <Check className="w-6 h-6 stroke-[2.5]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
+            <Check className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
       case 'skipped':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-[#F3E5F7] text-[#8B3FA3] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/60 dark:border-purple-800/40">
-            <Info className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-[#F3E5F7] text-[#8B3FA3] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/60 dark:border-purple-800/40">
+            <Info className="w-5 h-5 stroke-[2.2]" />
           </div>
         );
       case 'they_left':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50">
-            <Info className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50">
+            <Info className="w-5 h-5 stroke-[2.2]" />
           </div>
         );
       case 'request_sent':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-purple-50 text-[#8B3FA3] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/50 dark:border-purple-800/40">
-            <UserCheck className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-purple-50 text-[#8B3FA3] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/50 dark:border-purple-800/40">
+            <UserCheck className="w-5 h-5 stroke-[2.2]" />
           </div>
         );
       case 'request_accepted':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
-            <Check className="w-6 h-6 stroke-[2.5]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50">
+            <Check className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
       case 'new_request':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-[#F3E5F7] text-[#5B1B66] dark:bg-purple-950/60 dark:text-[#EEDCF5] border border-purple-200/60 dark:border-purple-800/40">
-            <UserPlus className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-[#F3E5F7] text-[#5B1B66] dark:bg-purple-950/60 dark:text-[#EEDCF5] border border-purple-200/60 dark:border-purple-800/40">
+            <UserPlus className="w-5 h-5 stroke-[2.2]" />
           </div>
         );
       case 'message':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-[#F3E5F7] text-[#5B1B66] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/60 dark:border-purple-800/40">
-            <MessageCircle className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-[#F3E5F7] text-[#5B1B66] dark:bg-purple-950/60 dark:text-[#C084FC] border border-purple-200/60 dark:border-purple-800/40">
+            <MessageCircle className="w-5 h-5 stroke-[2.2]" />
           </div>
         );
       case 'error':
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50">
-            <AlertCircle className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50">
+            <AlertCircle className="w-5 h-5 stroke-[2.2]" />
           </div>
         );
       default:
         return (
-          <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-purple-50 text-[#5B1B66] dark:bg-purple-950/60 dark:text-white">
-            <Info className="w-6 h-6" />
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center bg-purple-50 text-[#5B1B66] dark:bg-purple-950/60 dark:text-white">
+            <Info className="w-5 h-5" />
           </div>
         );
     }
@@ -139,13 +139,13 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
         }
       }}
       className={cn(
-        'pointer-events-auto w-[92%] sm:w-full max-w-[620px] rounded-[24px] p-[18px] sm:p-5 flex items-center justify-between gap-3.5',
-        'bg-white dark:bg-[#18121C] text-[#17131A] dark:text-white',
-        'border border-purple-100/90 dark:border-purple-900/40 shadow-xl shadow-purple-950/10 backdrop-blur-md',
+        'pointer-events-auto w-[92%] sm:w-[380px] rounded-[18px] p-3 sm:p-3.5 flex items-center justify-between gap-3',
+        'bg-white/95 dark:bg-[#18121C]/95 text-[#17131A] dark:text-white',
+        'border border-purple-100/90 dark:border-purple-900/40 shadow-xl shadow-purple-950/15 backdrop-blur-md',
         toast.onClick ? 'cursor-pointer' : '',
         isExiting
-          ? 'animate-out fade-out slide-out-to-bottom-3 duration-200 fill-mode-forwards'
-          : 'animate-in fade-in slide-in-from-bottom-4 duration-300 ease-out'
+          ? 'animate-out fade-out slide-out-to-top-2 duration-150 fill-mode-forwards'
+          : 'animate-in fade-in slide-in-from-top-3 duration-200 ease-out'
       )}
       style={{
         willChange: 'transform, opacity',

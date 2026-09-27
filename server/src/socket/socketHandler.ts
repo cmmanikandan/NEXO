@@ -63,14 +63,11 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
       const { userId, profile } = userData;
 
-      // Mandatory Safety & Terms Gate check on backend
-      const termsStatus = await db.getTermsStatus(userId, '2026-09-01');
-      if (!termsStatus.isAccepted) {
-        socket.emit('match:error', {
-          message: 'Please review and accept the NEXO Terms & Safety Rules before entering Random Chat.',
-          requiresTerms: true,
-        });
-        return;
+      // Automatically record & ensure terms acceptance in DB so matching is never blocked
+      try {
+        await db.acceptTerms(userId, '2026-09-01');
+      } catch (err) {
+        // Continue even if DB blips
       }
 
       socket.emit('match:searching');

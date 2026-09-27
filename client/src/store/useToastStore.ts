@@ -38,7 +38,7 @@ export const useToastStore = create<ToastState>((set) => ({
       ...toast,
       id,
       createdAt: Date.now(),
-      duration: toast.duration ?? 2000,
+      duration: toast.duration ?? 1000,
     };
 
     set((state) => {
@@ -64,7 +64,7 @@ export const useToastStore = create<ToastState>((set) => ({
   },
 }));
 
-// Convenience API for triggering NEXO toasts anywhere (all defaulted to 2 seconds / 2000ms)
+// Convenience API for triggering NEXO toasts anywhere (1 second / 1000ms)
 export const nexoToast = {
   matchFound: (partnerName?: string) => {
     return useToastStore.getState().addToast({
@@ -73,7 +73,7 @@ export const nexoToast = {
       description: partnerName
         ? `You're now chatting with ${partnerName}.`
         : "You're now chatting with someone new.",
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -82,7 +82,7 @@ export const nexoToast = {
       type: 'they_left',
       title: 'They left',
       description: 'Finding someone new…',
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -91,7 +91,7 @@ export const nexoToast = {
       type: 'skipped',
       title: 'Skipped',
       description: 'Finding you a new match...',
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -100,7 +100,7 @@ export const nexoToast = {
       type: 'request_sent',
       title: 'Request sent',
       description: 'Your friend request has been sent.',
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -111,7 +111,7 @@ export const nexoToast = {
       description: name 
         ? `You and ${name} can now continue chatting anytime.`
         : 'You can now continue chatting anytime.',
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -122,7 +122,7 @@ export const nexoToast = {
       description: `${senderName || 'Someone'} wants to stay connected.`,
       actionLabel: 'VIEW',
       onAction: onView,
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -132,7 +132,7 @@ export const nexoToast = {
       title: 'New message',
       description: `${senderName}: ${snippet}`,
       onClick,
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -141,7 +141,7 @@ export const nexoToast = {
       type: 'message',
       title: title || 'Notice',
       description: message,
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -150,7 +150,7 @@ export const nexoToast = {
       type: 'skipped',
       title,
       description,
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -159,7 +159,7 @@ export const nexoToast = {
       type: 'request_accepted',
       title: title || 'Success',
       description: message,
-      duration: 2000,
+      duration: 1000,
     });
   },
 
@@ -168,7 +168,7 @@ export const nexoToast = {
       type: 'error',
       title: title || 'Something went wrong',
       description: message || 'Please try again.',
-      duration: 2000,
+      duration: 1000,
     });
   },
 };
