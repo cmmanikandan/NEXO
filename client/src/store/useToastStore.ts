@@ -154,6 +154,15 @@ export const nexoToast = {
     });
   },
 
+  success: (message: string, title?: string) => {
+    return useToastStore.getState().addToast({
+      type: 'request_accepted',
+      title: title || 'Success',
+      description: message,
+      duration: 2000,
+    });
+  },
+
   error: (message?: string, title?: string) => {
     return useToastStore.getState().addToast({
       type: 'error',

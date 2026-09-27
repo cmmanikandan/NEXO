@@ -15,6 +15,7 @@ import friendsRoutes from './routes/friendsRoutes';
 import chatsRoutes from './routes/chatsRoutes';
 import safetyRoutes from './routes/safetyRoutes';
 import notificationsRoutes from './routes/notificationsRoutes';
+import termsRoutes from './routes/termsRoutes';
 
 const app = express();
 const server = http.createServer(app);
@@ -68,6 +69,7 @@ app.use('/api', friendsRoutes);
 app.use('/api', chatsRoutes);
 app.use('/api', safetyRoutes);
 app.use('/api', notificationsRoutes);
+app.use('/api', termsRoutes);
 
 // Socket.IO Server Setup
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {

@@ -367,10 +367,48 @@ class MemoryDatabase {
     return msg;
   }
 
-  getMessages(conversationId: string, limit = 50): PersistentMessage[] {
+  removeFriend(userId: string, friendId: string): boolean {
+    this.friendships.delete(`${userId}_${friendId}`);
+    this.friendships.delete(`${friendId}_${userId}`);
+    return true;
+  }
+
+  deletePersistentMessage(conversationId: string, messageId: string, userId: string, forEveryone: boolean): boolean {
+    const msgs = this.messages.get(conversationId) || [];
+    const msg = msgs.find(m => m.id === messageId);
+    if (!msg) return false;
+    if (forEveryone) {
+      msg.deleted = true;
+      msg.deletedForEveryone = true;
+      msg.content = 'This message was deleted';
+    } else {
+      if (!msg.deletedFor) msg.deletedFor = [];
+      if (!msg.deletedFor.includes(userId)) msg.deletedFor.push(userId);
+    }
+    return true;
+  }
+
+  deletePersistentMessages(conversationId: string, messageIds: string[], userId: string, forEveryone: boolean): boolean {
+    let changed = false;
+    for (const id of messageIds) {
+      if (this.deletePersistentMessage(conversationId, id, userId, forEveryone)) {
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  getMessages(conversationId: string, limit = 50, userId?: string): PersistentMessage[] {
     const msgs = this.messages.get(conversationId) || [];
     const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
-    const recentMsgs = msgs.filter(m => new Date(m.createdAt).getTime() >= oneDayAgo);
+    const recentMsgs = msgs
+      .filter(m => new Date(m.createdAt).getTime() >= oneDayAgo)
+      .filter(m => !(userId && m.deletedFor && m.deletedFor.includes(userId)))
+      .map(m => ({
+        ...m,
+        expiresAt: m.expiresAt || (new Date(m.createdAt).getTime() + 24 * 60 * 60 * 1000),
+      }));
+
     if (recentMsgs.length !== msgs.length) {
       this.messages.set(conversationId, recentMsgs);
     }
@@ -469,6 +507,29 @@ class MemoryDatabase {
       return true;
     }
     return false;
+  }
+
+  acceptTerms(userId: string, termsVersion = '2026-09-01'): boolean {
+    const profile = this.profiles.get(userId);
+    if (profile) {
+      profile.termsAccepted = true;
+      profile.termsVersion = termsVersion;
+      profile.termsAcceptedAt = new Date().toISOString();
+      return true;
+    }
+    return false;
+  }
+
+  getTermsStatus(userId: string, currentVersion = '2026-09-01'): { isAccepted: boolean; currentVersion: string; userVersion?: string; acceptedAt?: string } {
+    const profile = this.profiles.get(userId);
+    const userVersion = profile?.termsVersion;
+    const isAccepted = Boolean(profile?.termsAccepted && userVersion === currentVersion);
+    return {
+      isAccepted,
+      currentVersion,
+      userVersion,
+      acceptedAt: profile?.termsAcceptedAt,
+    };
   }
 }
 

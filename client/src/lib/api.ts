@@ -1,4 +1,13 @@
-import { UserProfile, Friendship, FriendRequest, Conversation, PersistentMessage, BlockedUser, NexoNotification } from '@shared/types';
+import {
+  UserProfile,
+  Friendship,
+  FriendRequest,
+  Conversation,
+  PersistentMessage,
+  BlockedUser,
+  NexoNotification,
+  TermsAcceptanceInfo,
+} from '@shared/types';
 
 const getBackendUrl = () => {
   const envUrl = import.meta.env.VITE_API_URL;
@@ -137,6 +146,40 @@ class ApiClient {
   async markNotificationRead(id: string): Promise<{ success: boolean }> {
     return this.request(`/api/notifications/${id}/read`, {
       method: 'PATCH',
+    });
+  }
+
+  // Friends management
+  async removeFriend(friendId: string): Promise<{ success: boolean }> {
+    return this.request(`/api/friends/${friendId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Message deletion
+  async deleteMessage(conversationId: string, messageId: string, forEveryone = false): Promise<{ success: boolean }> {
+    return this.request(`/api/chats/${conversationId}/messages/${messageId}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ forEveryone }),
+    });
+  }
+
+  async deleteMessages(conversationId: string, messageIds: string[], forEveryone = false): Promise<{ success: boolean; deletedCount: number }> {
+    return this.request(`/api/chats/${conversationId}/messages/batch-delete`, {
+      method: 'POST',
+      body: JSON.stringify({ messageIds, forEveryone }),
+    });
+  }
+
+  // Terms & Safety
+  async getTermsStatus(): Promise<TermsAcceptanceInfo> {
+    return this.request('/api/terms/status');
+  }
+
+  async acceptTerms(termsVersion?: string): Promise<{ success: boolean; termsVersion: string; acceptedAt: string }> {
+    return this.request('/api/terms/accept', {
+      method: 'POST',
+      body: JSON.stringify({ termsVersion }),
     });
   }
 }

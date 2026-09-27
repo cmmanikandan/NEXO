@@ -414,7 +414,47 @@ export class SupabaseRepo {
     };
   }
 
-  async getMessages(conversationId: string, limit = 50): Promise<PersistentMessage[]> {
+  async removeFriend(userId: string, friendId: string): Promise<boolean> {
+    await this.pool.query(
+      `DELETE FROM friendships WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)`,
+      [userId, friendId]
+    );
+    return true;
+  }
+
+  async deletePersistentMessage(conversationId: string, messageId: string, userId: string, forEveryone: boolean): Promise<boolean> {
+    if (forEveryone) {
+      // Check sender permissions: only sender can delete for everyone
+      await this.pool.query(
+        `UPDATE persistent_messages 
+         SET content = 'This message was deleted' 
+         WHERE id = $1 AND conversation_id = $2 AND sender_id = $3`,
+        [messageId, conversationId, userId]
+      );
+    } else {
+      // Delete for me: remove message or hide
+      try {
+        await this.pool.query(
+          `UPDATE persistent_messages 
+           SET deleted_for = array_append(COALESCE(deleted_for, ARRAY[]::TEXT[]), $1)
+           WHERE id = $2 AND conversation_id = $3`,
+          [userId, messageId, conversationId]
+        );
+      } catch (e) {
+        // Fallback if deleted_for column not available
+      }
+    }
+    return true;
+  }
+
+  async deletePersistentMessages(conversationId: string, messageIds: string[], userId: string, forEveryone: boolean): Promise<boolean> {
+    for (const msgId of messageIds) {
+      await this.deletePersistentMessage(conversationId, msgId, userId, forEveryone);
+    }
+    return true;
+  }
+
+  async getMessages(conversationId: string, limit = 50, userId?: string): Promise<PersistentMessage[]> {
     // 24-hour auto-delete: purge messages older than 24 hours
     try {
       await this.pool.query(
@@ -441,6 +481,7 @@ export class SupabaseRepo {
       imageUrl: msg.image_url,
       isRead: msg.is_read,
       createdAt: msg.created_at.toISOString(),
+      expiresAt: new Date(msg.created_at).getTime() + 24 * 60 * 60 * 1000,
       replyTo: msg.reply_to ? (typeof msg.reply_to === 'string' ? JSON.parse(msg.reply_to) : msg.reply_to) : undefined,
     }));
   }
@@ -590,6 +631,40 @@ export class SupabaseRepo {
       [notifId, userId]
     );
     return (res.rowCount ?? 0) > 0;
+  }
+
+  async acceptTerms(userId: string, termsVersion = '2026-09-01'): Promise<boolean> {
+    try {
+      await this.pool.query(
+        `UPDATE users SET terms_accepted = TRUE, terms_version = $1, terms_accepted_at = NOW() WHERE id = $2`,
+        [termsVersion, userId]
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async getTermsStatus(userId: string, currentVersion = '2026-09-01'): Promise<{ isAccepted: boolean; currentVersion: string; userVersion?: string; acceptedAt?: string }> {
+    try {
+      const res = await this.pool.query(
+        `SELECT terms_accepted, terms_version, terms_accepted_at FROM users WHERE id = $1`,
+        [userId]
+      );
+      if (res.rows.length === 0) {
+        return { isAccepted: false, currentVersion };
+      }
+      const row = res.rows[0];
+      const isAccepted = Boolean(row.terms_accepted && row.terms_version === currentVersion);
+      return {
+        isAccepted,
+        currentVersion,
+        userVersion: row.terms_version || undefined,
+        acceptedAt: row.terms_accepted_at ? row.terms_accepted_at.toISOString() : undefined,
+      };
+    } catch {
+      return { isAccepted: false, currentVersion };
+    }
   }
 }
 

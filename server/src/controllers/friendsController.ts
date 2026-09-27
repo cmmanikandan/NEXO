@@ -72,3 +72,11 @@ export async function declineFriendRequest(req: AuthRequest, res: Response) {
 
   return res.json({ success: true, request: result });
 }
+
+export async function removeFriend(req: AuthRequest, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+  const { friendId } = req.params;
+  await db.removeFriend(req.user.id, friendId);
+  return res.json({ success: true });
+}

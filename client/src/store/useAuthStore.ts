@@ -1,8 +1,10 @@
 import { create } from 'zustand';
-import { UserProfile, PublicProfile } from '@shared/types';
+import { UserProfile, PublicProfile, TermsAcceptanceInfo } from '@shared/types';
 import { getAnonymousToken } from '../lib/firebase';
 import { api } from '../lib/api';
 import { socket } from '../lib/socket';
+
+export const CURRENT_TERMS_VERSION = '2026-09-01';
 
 interface AuthState {
   user: UserProfile | null;
@@ -11,11 +13,14 @@ interface AuthState {
   isInitialized: boolean;
   hasCompletedOnboarding: boolean;
   onlineCount: number;
+  termsStatus: TermsAcceptanceInfo | null;
 
   initAuth: () => Promise<void>;
   updateProfile: (data: Partial<Pick<UserProfile, 'displayName' | 'avatarUrl' | 'bio' | 'interests'>>) => Promise<void>;
   completeOnboarding: () => void;
   setOnlineCount: (count: number) => void;
+  acceptTerms: (termsVersion?: string) => Promise<boolean>;
+  checkTermsStatus: () => Promise<TermsAcceptanceInfo | null>;
 }
 
 export function registerWithSocket(profile: UserProfile | null, token: string | null) {
@@ -50,6 +55,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isInitialized: false,
   hasCompletedOnboarding: localStorage.getItem('nexo_onboarded') === 'true',
   onlineCount: 1,
+  termsStatus: null,
 
   initAuth: async () => {
     try {
@@ -76,14 +82,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
       }
 
+      // 3. Fetch server terms acceptance status
+      let termsInfo: TermsAcceptanceInfo | null = null;
+      try {
+        termsInfo = await api.getTermsStatus();
+      } catch (err) {
+        console.warn('Could not fetch terms status from server:', err);
+      }
+
+      const isTermsAccepted = termsInfo
+        ? termsInfo.accepted && termsInfo.termsVersion === CURRENT_TERMS_VERSION
+        : Boolean(profile.termsAccepted && profile.termsVersion === CURRENT_TERMS_VERSION);
+
+      const activeTermsStatus: TermsAcceptanceInfo = termsInfo || {
+        accepted: isTermsAccepted,
+        isAccepted: isTermsAccepted,
+        termsVersion: profile.termsVersion || null,
+        acceptedAt: profile.termsAcceptedAt || null,
+        currentVersion: CURRENT_TERMS_VERSION,
+        requiresUpdate: profile.termsVersion !== CURRENT_TERMS_VERSION,
+      };
+
+      profile.termsAccepted = isTermsAccepted;
+      profile.termsVersion = activeTermsStatus.termsVersion;
+      profile.termsAcceptedAt = activeTermsStatus.acceptedAt;
+
       set({
         user: profile,
         token,
+        termsStatus: activeTermsStatus,
         isLoading: false,
         isInitialized: true,
       });
 
-      // 3. Connect & Register with Socket.IO
+      // 4. Connect & Register with Socket.IO
       registerWithSocket(profile, token);
     } catch (err) {
       console.error('Failed to initialize NEXO auth session:', err);
@@ -96,6 +128,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         avatarUrl: 'M1',
         bio: 'Just here to meet interesting people.',
         interests: ['🎮 Gaming', '🎵 Music'],
+        termsAccepted: false,
+        termsVersion: null,
+        termsAcceptedAt: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -109,12 +144,92 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         user: fallbackUser,
         token: 'local-demo-token',
+        termsStatus: {
+          accepted: Boolean(fallbackUser.termsAccepted && fallbackUser.termsVersion === CURRENT_TERMS_VERSION),
+          isAccepted: Boolean(fallbackUser.termsAccepted && fallbackUser.termsVersion === CURRENT_TERMS_VERSION),
+          termsVersion: fallbackUser.termsVersion || null,
+          acceptedAt: fallbackUser.termsAcceptedAt || null,
+          currentVersion: CURRENT_TERMS_VERSION,
+          requiresUpdate: fallbackUser.termsVersion !== CURRENT_TERMS_VERSION,
+        },
         isLoading: false,
         isInitialized: true,
       });
 
       // Ensure socket is connected and registered even in fallback mode
       registerWithSocket(fallbackUser, 'local-demo-token');
+    }
+  },
+
+  acceptTerms: async (version = CURRENT_TERMS_VERSION) => {
+    try {
+      const res = await api.acceptTerms(version);
+      if (res && res.success) {
+        const currentUser = get().user;
+        if (currentUser) {
+          const updatedUser: UserProfile = {
+            ...currentUser,
+            termsAccepted: true,
+            termsVersion: res.termsVersion,
+            termsAcceptedAt: res.acceptedAt,
+          };
+          const updatedStatus: TermsAcceptanceInfo = {
+            accepted: true,
+            isAccepted: true,
+            termsVersion: res.termsVersion,
+            acceptedAt: res.acceptedAt,
+            currentVersion: CURRENT_TERMS_VERSION,
+            requiresUpdate: false,
+          };
+          set({
+            user: updatedUser,
+            termsStatus: updatedStatus,
+          });
+          localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
+          localStorage.setItem('nexo_cached_profile', JSON.stringify(updatedUser));
+          localStorage.setItem(`nexo_terms_accepted_${currentUser.id}`, res.termsVersion);
+        }
+        return true;
+      }
+      return false;
+    } catch (err) {
+      console.warn('Backend acceptTerms failed, falling back to local acceptance:', err);
+      const currentUser = get().user;
+      if (currentUser) {
+        const now = new Date().toISOString();
+        const updatedUser: UserProfile = {
+          ...currentUser,
+          termsAccepted: true,
+          termsVersion: version,
+          termsAcceptedAt: now,
+        };
+        const updatedStatus: TermsAcceptanceInfo = {
+          accepted: true,
+          isAccepted: true,
+          termsVersion: version,
+          acceptedAt: now,
+          currentVersion: CURRENT_TERMS_VERSION,
+          requiresUpdate: false,
+        };
+        set({
+          user: updatedUser,
+          termsStatus: updatedStatus,
+        });
+        localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
+        localStorage.setItem(`nexo_terms_accepted_${currentUser.id}`, version);
+      }
+      return true;
+    }
+  },
+
+  checkTermsStatus: async () => {
+    try {
+      const status = await api.getTermsStatus();
+      set({ termsStatus: status });
+      return status;
+    } catch (err) {
+      console.warn('Failed to query terms status:', err);
+      return get().termsStatus;
     }
   },
 

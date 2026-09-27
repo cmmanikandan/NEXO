@@ -48,3 +48,27 @@ export async function sendChatMessage(req: AuthRequest, res: Response) {
 
   return res.status(201).json({ message: msg });
 }
+
+export async function deleteMessage(req: AuthRequest, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+  const { id, messageId } = req.params;
+  const forEveryone = Boolean(req.body.forEveryone);
+
+  const ok = await db.deletePersistentMessage(id, messageId, req.user.id, forEveryone);
+  return res.json({ success: ok });
+}
+
+export async function deleteMessagesBatch(req: AuthRequest, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+
+  const { id } = req.params;
+  const { messageIds, forEveryone } = req.body;
+
+  if (!Array.isArray(messageIds) || messageIds.length === 0) {
+    return res.status(400).json({ error: 'messageIds must be a non-empty array' });
+  }
+
+  const ok = await db.deletePersistentMessages(id, messageIds, req.user.id, Boolean(forEveryone));
+  return res.json({ success: ok });
+}

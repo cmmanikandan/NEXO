@@ -7,11 +7,13 @@ import {
   sendFriendRequest,
   acceptFriendRequest,
   declineFriendRequest,
+  removeFriend,
 } from '../controllers/friendsController';
 
 const router = Router();
 
 router.get('/friends', requireAuth, getFriends);
+router.delete('/friends/:friendId', requireAuth, removeFriend);
 router.get('/friend-requests', requireAuth, getFriendRequests);
 router.post('/friend-requests', requireAuth, actionLimiter, sendFriendRequest);
 router.post('/friend-requests/:id/accept', requireAuth, acceptFriendRequest);

@@ -44,7 +44,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 2. Start Matchmaking Queue
-    socket.on('match:start', () => {
+    socket.on('match:start', async () => {
       let userData = socketUserMap.get(socket.id);
       if (!userData) {
         const fallbackUserId = `user_${socket.id.slice(0, 8)}`;
@@ -61,8 +61,18 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         socketUserMap.set(socket.id, userData);
         matchmaker.setUserOnline(fallbackUserId, socket.id, fallbackProfile);
       }
-
       const { userId, profile } = userData;
+
+      // Mandatory Safety & Terms Gate check on backend
+      const termsStatus = await db.getTermsStatus(userId, '2026-09-01');
+      if (!termsStatus.isAccepted) {
+        socket.emit('match:error', {
+          message: 'Please review and accept the NEXO Terms & Safety Rules before entering Random Chat.',
+          requiresTerms: true,
+        });
+        return;
+      }
+
       socket.emit('match:searching');
 
       const match = matchmaker.enqueue({
@@ -410,7 +420,127 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       }
     });
 
-    // 11. User Block
+    // 11. Friend Chat - Delete Message (Single)
+    socket.on('friend:deleteMessage', async ({ conversationId, messageId, forEveryone }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      await db.deletePersistentMessage(conversationId, messageId, userData.userId, forEveryone);
+
+      if (forEveryone) {
+        // Broadcast to both users in this conversation
+        const parts = conversationId.replace('conv_', '').split('_');
+        const partnerId = parts[0] === userData.userId ? parts[1] : parts[0];
+        const partnerSocketId = userSocketMap.get(partnerId);
+
+        socket.emit('friend:messageDeleted', {
+          conversationId,
+          messageId,
+          forEveryone: true,
+          deletedBy: userData.userId,
+        });
+
+        if (partnerSocketId) {
+          io.to(partnerSocketId).emit('friend:messageDeleted', {
+            conversationId,
+            messageId,
+            forEveryone: true,
+            deletedBy: userData.userId,
+          });
+        }
+      } else {
+        // Only sender deletes for themselves
+        socket.emit('friend:messageDeleted', {
+          conversationId,
+          messageId,
+          forEveryone: false,
+          deletedBy: userData.userId,
+        });
+      }
+    });
+
+    // 12. Friend Chat - Delete Messages (Batch / Multi-select)
+    socket.on('friend:deleteMessages', async ({ conversationId, messageIds, forEveryone }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData || !Array.isArray(messageIds) || messageIds.length === 0) return;
+
+      await db.deletePersistentMessages(conversationId, messageIds, userData.userId, forEveryone);
+
+      if (forEveryone) {
+        const parts = conversationId.replace('conv_', '').split('_');
+        const partnerId = parts[0] === userData.userId ? parts[1] : parts[0];
+        const partnerSocketId = userSocketMap.get(partnerId);
+
+        socket.emit('friend:messagesDeleted', {
+          conversationId,
+          messageIds,
+          forEveryone: true,
+          deletedBy: userData.userId,
+        });
+
+        if (partnerSocketId) {
+          io.to(partnerSocketId).emit('friend:messagesDeleted', {
+            conversationId,
+            messageIds,
+            forEveryone: true,
+            deletedBy: userData.userId,
+          });
+        }
+      } else {
+        socket.emit('friend:messagesDeleted', {
+          conversationId,
+          messageIds,
+          forEveryone: false,
+          deletedBy: userData.userId,
+        });
+      }
+    });
+
+    // 13. Friend Chat - Screenshot Notice
+    socket.on('friend:screenshot', async ({ conversationId, receiverId }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      const noticeMsg = await db.addPersistentMessage(
+        conversationId,
+        userData.userId,
+        receiverId,
+        '📸 Screenshot taken in chat'
+      );
+      (noticeMsg as any).type = 'screenshot';
+
+      socket.emit('friend:screenshotTaken', {
+        conversationId,
+        senderId: userData.userId,
+        message: noticeMsg,
+      });
+
+      const receiverSocketId = userSocketMap.get(receiverId);
+      if (receiverSocketId) {
+        io.to(receiverSocketId).emit('friend:screenshotTaken', {
+          conversationId,
+          senderId: userData.userId,
+          message: noticeMsg,
+        });
+      }
+    });
+
+    // 14. Friend Removal
+    socket.on('friend:remove', async ({ friendId }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      await db.removeFriend(userData.userId, friendId);
+
+      socket.emit('friend:removed', { friendId });
+
+      const friendSocketId = userSocketMap.get(friendId);
+      if (friendSocketId) {
+        io.to(friendSocketId).emit('friend:removed', { friendId: userData.userId });
+      }
+    });
+
+    // 15. User Block
     socket.on('user:block', async ({ targetUserId, currentRoomId }) => {
       const userData = socketUserMap.get(socket.id);
       if (!userData) return;
@@ -461,7 +591,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         userSocketMap.delete(userId);
         socketUserMap.delete(socket.id);
 
-        socket.broadcast.emit('friend:onlineStatus', { userId, isOnline: false });
+        socket.broadcast.emit('friend:onlineStatus', { userId, isOnline: false, lastSeen: Date.now() });
       }
       broadcastOnlineCount();
     });

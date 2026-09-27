@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
-import { getConversations, getConversationMessages, sendChatMessage } from '../controllers/chatsController';
+import {
+  getConversations,
+  getConversationMessages,
+  sendChatMessage,
+  deleteMessage,
+  deleteMessagesBatch,
+} from '../controllers/chatsController';
 
 const router = Router();
 
@@ -12,5 +18,11 @@ router.get('/chats/:id/messages', requireAuth, getConversationMessages);
 
 // Send persistent message to friend
 router.post('/chats/:id/messages', requireAuth, sendChatMessage);
+
+// Delete single message (for me or for everyone)
+router.delete('/chats/:id/messages/:messageId', requireAuth, deleteMessage);
+
+// Delete batch of messages (for me or for everyone)
+router.post('/chats/:id/messages/delete-batch', requireAuth, deleteMessagesBatch);
 
 export default router;

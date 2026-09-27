@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuthStore } from './store/useAuthStore';
+import { useAuthStore, CURRENT_TERMS_VERSION } from './store/useAuthStore';
 import { useChatStore } from './store/useChatStore';
 import { useFriendsStore } from './store/useFriendsStore';
 import { socket } from './lib/socket';
@@ -16,6 +16,7 @@ import { TopMobileHeader } from './components/layout/TopMobileHeader';
 import { SplashScreen } from './pages/SplashScreen';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { ProfileWizardPage } from './pages/ProfileWizardPage';
+import { TermsSafetyPage } from './pages/TermsSafetyPage';
 import { HomePage } from './pages/HomePage';
 import { MatchingPage } from './pages/MatchingPage';
 import { RandomChatPage } from './pages/RandomChatPage';
@@ -37,6 +38,7 @@ type ViewType =
   | 'splash'
   | 'onboarding'
   | 'profile_wizard'
+  | 'terms_safety'
   | 'main'
   | 'matching'
   | 'random_chat'
@@ -253,10 +255,20 @@ export const App: React.FC = () => {
       });
     });
 
+    socket.on('match:error', (data) => {
+      if (data?.requiresTerms) {
+        nexoToast.error('Please accept the NEXO Terms & Safety Rules before starting a random chat.');
+        setView('terms_safety');
+      } else {
+        nexoToast.error(data?.message || 'Matchmaking error');
+      }
+    });
+
     return () => {
       socket.off('match:searching');
       socket.off('match:found');
       socket.off('match:cancelled');
+      socket.off('match:error');
       socket.off('chat:message');
       socket.off('chat:typing');
       socket.off('chat:partnerLeft');
@@ -278,23 +290,41 @@ export const App: React.FC = () => {
     handleNewNotification,
   ]);
 
-  // Handle splash loaded - Never re-prompt if already completed
+  // Handle splash loaded - Check onboarding, profile wizard, and versioned terms acceptance
   const handleSplashLoaded = () => {
-    const userId = useAuthStore.getState().user?.id || '';
+    const currentUser = useAuthStore.getState().user;
+    const userId = currentUser?.id || '';
     const userWizardDone =
       localStorage.getItem(`nexo_wizard_completed_${userId}`) === 'true' ||
       localStorage.getItem('nexo_wizard_completed') === 'true';
+
+    const isTermsAccepted = Boolean(
+      currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION
+    );
 
     if (!hasCompletedOnboarding) {
       setView('onboarding');
     } else if (!userWizardDone) {
       setView('profile_wizard');
+    } else if (!isTermsAccepted) {
+      setView('terms_safety');
     } else {
       setView('main');
     }
   };
 
   const handleStartMatching = () => {
+    const currentUser = useAuthStore.getState().user;
+    const isTermsAccepted = Boolean(
+      currentUser?.termsAccepted && currentUser?.termsVersion === CURRENT_TERMS_VERSION
+    );
+
+    if (!isTermsAccepted) {
+      nexoToast.error('Please accept the NEXO Terms & Safety Rules before starting a random chat.');
+      setView('terms_safety');
+      return;
+    }
+
     startMatching();
     navigateTo('random_chat');
   };
@@ -319,10 +349,35 @@ export const App: React.FC = () => {
   }
 
   if (view === 'profile_wizard') {
-    return <ProfileWizardPage onComplete={() => setView('main')} />;
+    return <ProfileWizardPage onComplete={() => setView('terms_safety')} />;
+  }
+
+  if (view === 'terms_safety') {
+    return (
+      <TermsSafetyPage
+        onAccepted={() => {
+          setView('main');
+          setCurrentTab('home');
+        }}
+      />
+    );
   }
 
   if (view === 'matching' || view === 'random_chat') {
+    const isTermsAccepted = Boolean(
+      user?.termsAccepted && user?.termsVersion === CURRENT_TERMS_VERSION
+    );
+    if (!isTermsAccepted) {
+      return (
+        <TermsSafetyPage
+          onAccepted={() => {
+            setView('main');
+            setCurrentTab('home');
+          }}
+        />
+      );
+    }
+
     return (
       <RandomChatPage
         onReturnHome={() => {

@@ -466,7 +466,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
               className="w-full py-4 rounded-nexo-btn font-extrabold text-sm bg-gradient-to-r from-[#5B1B66] to-[#8B3FA3] text-white shadow-xl shadow-purple-950/30 flex items-center justify-center gap-2 btn-press"
             >
               <Sparkles className="w-4 h-4 text-yellow-300" />
-              <span>Start Meeting People!</span>
+              <span>Review Safety Rules & Terms →</span>
             </button>
           </div>
         </div>
