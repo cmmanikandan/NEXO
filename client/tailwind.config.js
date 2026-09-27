@@ -25,10 +25,10 @@ export default {
           lightBorder: '#EFE7F5',
         },
         txt: {
-          primaryLight: '#17131A',
-          secondaryLight: '#74707A',
+          primaryLight: '#110D16',
+          secondaryLight: '#655F6E',
           primaryDark: '#FFFFFF',
-          secondaryDark: '#AAA3B0',
+          secondaryDark: '#B3ABC0',
         },
         state: {
           success: '#22C55E',
@@ -44,7 +44,7 @@ export default {
         'nexo-card': '24px',
       },
       fontFamily: {
-        sans: ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       animation: {
         'pulse-subtle': 'pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',

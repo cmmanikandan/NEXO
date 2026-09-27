@@ -39,21 +39,21 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           {/* Orbiting Diverse Male & Female Characters */}
-          {/* Top Right: Female Avatar (Maya) */}
+          {/* Top Right: Female Avatar (F1) */}
           <div className="absolute -top-1 -right-1 w-12 h-12 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-lg animate-bounce [animation-duration:3.2s]">
-            {renderAvatar('female-1', 'w-full h-full')}
+            {renderAvatar('F1', 'w-full h-full')}
           </div>
-          {/* Bottom Left: Male Avatar (Alex) */}
+          {/* Bottom Left: Male Avatar (M1) */}
           <div className="absolute -bottom-1 -left-1 w-12 h-12 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-lg animate-bounce [animation-duration:3.6s] [animation-delay:0.4s]">
-            {renderAvatar('male-1', 'w-full h-full')}
+            {renderAvatar('M1', 'w-full h-full')}
           </div>
-          {/* Middle Left: Female Avatar (Chloe) */}
+          {/* Middle Left: Female Avatar (F2) */}
           <div className="absolute top-1/2 -left-4 w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-md animate-bounce [animation-duration:4s] [animation-delay:0.8s]">
-            {renderAvatar('female-2', 'w-full h-full')}
+            {renderAvatar('F2', 'w-full h-full')}
           </div>
-          {/* Middle Right: Male Avatar (Liam) */}
+          {/* Middle Right: Male Avatar (M2) */}
           <div className="absolute top-1/2 -right-4 w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-md animate-bounce [animation-duration:3.4s] [animation-delay:1.2s]">
-            {renderAvatar('male-2', 'w-full h-full')}
+            {renderAvatar('M2', 'w-full h-full')}
           </div>
         </div>
 

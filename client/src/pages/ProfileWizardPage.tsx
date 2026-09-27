@@ -38,7 +38,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [genderFilter, setGenderFilter] = useState<AvatarGender>('all');
-  const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || 'male-1');
+  const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || 'M1');
   const [displayName, setDisplayName] = useState(user?.displayName || `Anonymous #${user?.anonymousNumber || 4821}`);
   const [bio, setBio] = useState(user?.bio || QUICK_BIOS[0]);
   const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || ['🎮 Gaming', '🎵 Music']);
@@ -125,8 +125,8 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
           </div>
 
           {/* Gender Filter Tabs */}
-          <div className="flex p-1 bg-purple-100/60 dark:bg-purple-950/40 rounded-2xl max-w-xs mx-auto">
-            {(['all', 'male', 'female'] as const).map((g) => (
+          <div className="flex p-1 bg-purple-100/60 dark:bg-purple-950/40 rounded-2xl max-w-sm mx-auto">
+            {(['all', 'male', 'female', 'normal'] as const).map((g) => (
               <button
                 key={g}
                 type="button"

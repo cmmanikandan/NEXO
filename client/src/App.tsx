@@ -52,6 +52,7 @@ export const App: React.FC = () => {
   const hasCompletedOnboarding = useAuthStore((state) => state.hasCompletedOnboarding);
 
   const [view, setView] = useState<ViewType>('splash');
+  const [viewHistory, setViewHistory] = useState<ViewType[]>([]);
   const [currentTab, setCurrentTab] = useState<TabType>('home');
   const [activeFriendship, setActiveFriendship] = useState<Friendship | null>(null);
 
@@ -73,6 +74,51 @@ export const App: React.FC = () => {
     handleRequestAccepted,
     handleNewNotification,
   } = useFriendsStore();
+
+  // Navigation helpers supporting mobile hardware back & browser popstate
+  const navigateTo = (nextView: ViewType) => {
+    setView((current) => {
+      setViewHistory((prev) => [...prev, current]);
+      window.history.pushState({ nexoNav: true, view: nextView }, '');
+      return nextView;
+    });
+  };
+
+  const goBack = () => {
+    if (window.history.state?.nexoNav) {
+      window.history.back();
+    } else {
+      setViewHistory((prev) => {
+        if (prev.length > 0) {
+          const lastView = prev[prev.length - 1];
+          setView(lastView);
+          return prev.slice(0, -1);
+        } else {
+          setView('main');
+          return [];
+        }
+      });
+    }
+  };
+
+  // Popstate listener for mobile back gestures and browser back buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      setViewHistory((prev) => {
+        if (prev.length > 0) {
+          const lastView = prev[prev.length - 1];
+          setView(lastView);
+          return prev.slice(0, -1);
+        } else {
+          setView('main');
+          return [];
+        }
+      });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Bind Socket.IO Events
   useEffect(() => {
@@ -174,7 +220,7 @@ export const App: React.FC = () => {
 
   const handleOpenFriendChat = (friendship: Friendship) => {
     setActiveFriendship(friendship);
-    setView('friend_chat');
+    navigateTo('friend_chat');
   };
 
   // Full-screen flows & overlays
@@ -195,36 +241,44 @@ export const App: React.FC = () => {
   }
 
   if (view === 'random_chat') {
-    return <RandomChatPage onReturnHome={() => setView('main')} />;
+    return (
+      <RandomChatPage
+        onReturnHome={() => {
+          setView('main');
+          setViewHistory([]);
+        }}
+      />
+    );
   }
 
   if (view === 'friend_chat' && activeFriendship) {
     return (
       <FriendChatPage
         friendship={activeFriendship}
-        onBack={() => setView('main')}
+        onBack={goBack}
         onBlockFriend={() => {
           setView('main');
+          setViewHistory([]);
         }}
       />
     );
   }
 
   if (view === 'edit_profile') {
-    return <EditProfilePage onBack={() => setView('main')} />;
+    return <EditProfilePage onBack={goBack} />;
   }
 
   if (view === 'settings') {
     return (
       <SettingsPage
-        onBack={() => setView('main')}
-        onOpenPrivacy={() => setView('privacy')}
-        onOpenBlockedUsers={() => setView('blocked_users')}
-        onOpenNotifications={() => setView('notifications')}
-        onOpenTerms={() => setView('terms')}
-        onOpenSafetyCenter={() => setView('safety_center')}
-        onOpenGuidelines={() => setView('guidelines')}
-        onOpenHelpSupport={() => setView('help_support')}
+        onBack={goBack}
+        onOpenPrivacy={() => navigateTo('privacy')}
+        onOpenBlockedUsers={() => navigateTo('blocked_users')}
+        onOpenNotifications={() => navigateTo('notifications')}
+        onOpenTerms={() => navigateTo('terms')}
+        onOpenSafetyCenter={() => navigateTo('safety_center')}
+        onOpenGuidelines={() => navigateTo('guidelines')}
+        onOpenHelpSupport={() => navigateTo('help_support')}
       />
     );
   }
@@ -232,46 +286,48 @@ export const App: React.FC = () => {
   if (view === 'notifications') {
     return (
       <NotificationsPage
-        onBack={() => setView('main')}
+        onBack={goBack}
         onOpenFriends={() => {
           setCurrentTab('friends');
           setView('main');
+          setViewHistory([]);
         }}
         onOpenChats={() => {
           setCurrentTab('chats');
           setView('main');
+          setViewHistory([]);
         }}
       />
     );
   }
 
   if (view === 'privacy') {
-    return <PrivacyPage onBack={() => setView('settings')} />;
+    return <PrivacyPage onBack={goBack} />;
   }
 
   if (view === 'blocked_users') {
-    return <BlockedUsersPage onBack={() => setView('settings')} />;
+    return <BlockedUsersPage onBack={goBack} />;
   }
 
   if (view === 'terms') {
-    return <TermsPage onBack={() => setView('settings')} />;
+    return <TermsPage onBack={goBack} />;
   }
 
   if (view === 'safety_center') {
     return (
       <SafetyCenterPage
-        onBack={() => setView('settings')}
-        onOpenGuidelines={() => setView('guidelines')}
+        onBack={goBack}
+        onOpenGuidelines={() => navigateTo('guidelines')}
       />
     );
   }
 
   if (view === 'guidelines') {
-    return <GuidelinesPage onBack={() => setView('safety_center')} />;
+    return <GuidelinesPage onBack={goBack} />;
   }
 
   if (view === 'help_support') {
-    return <HelpSupportPage onBack={() => setView('settings')} />;
+    return <HelpSupportPage onBack={goBack} />;
   }
 
   // Render tab content inside clean App Shell (without down nav)
@@ -303,8 +359,8 @@ export const App: React.FC = () => {
       case 'profile':
         return (
           <ProfilePage
-            onEditProfile={() => setView('edit_profile')}
-            onOpenSettings={() => setView('settings')}
+            onEditProfile={() => navigateTo('edit_profile')}
+            onOpenSettings={() => navigateTo('settings')}
           />
         );
       default:
@@ -313,19 +369,19 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-[#FAF8FC] dark:bg-[#0F0B12] text-[#17131A] dark:text-white transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[#FAF8FC] dark:bg-[#0F0B12] text-[#110D16] dark:text-[#F8F6FA] transition-colors">
       {/* Mobile Top Header (No bottom nav) */}
       <TopMobileHeader
         currentTab={currentTab}
         onTabChange={(tab) => setCurrentTab(tab)}
-        onOpenNotifications={() => setView('notifications')}
+        onOpenNotifications={() => navigateTo('notifications')}
       />
 
       {/* Desktop Responsive Sidebar */}
       <DesktopSidebar
         currentTab={currentTab}
         onTabChange={(tab) => setCurrentTab(tab)}
-        onOpenNotifications={() => setView('notifications')}
+        onOpenNotifications={() => navigateTo('notifications')}
       />
 
       {/* Main Content Area */}

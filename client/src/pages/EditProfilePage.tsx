@@ -30,7 +30,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
 
   const [genderFilter, setGenderFilter] = useState<AvatarGender>('all');
   const [displayName, setDisplayName] = useState(user?.displayName || '');
-  const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || 'male-1');
+  const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || 'M1');
   const [bio, setBio] = useState(user?.bio || '');
   const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || ['🎮 Gaming', '🎵 Music']);
   const [isSaving, setIsSaving] = useState(false);
@@ -99,7 +99,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
 
             {/* Filter pills */}
             <div className="flex p-0.5 bg-purple-100/60 dark:bg-purple-950/40 rounded-xl">
-              {(['all', 'male', 'female'] as const).map((g) => (
+              {(['all', 'male', 'female', 'normal'] as const).map((g) => (
                 <button
                   key={g}
                   type="button"
