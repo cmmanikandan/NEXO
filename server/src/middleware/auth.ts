@@ -7,6 +7,10 @@ import { UserProfile } from '@shared/types';
 export interface AuthRequest extends Request {
   user?: UserProfile;
   firebaseUid?: string;
+  body: any;
+  params: any;
+  query: any;
+  headers: any;
 }
 
 let firebaseInitialized = false;
