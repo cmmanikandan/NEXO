@@ -6,12 +6,13 @@ import { socket } from './lib/socket';
 import { Friendship } from '@shared/types';
 
 // Layout
-import { BottomNav, TabType } from './components/layout/BottomNav';
-import { DesktopSidebar } from './components/layout/DesktopSidebar';
+import { DesktopSidebar, TabType } from './components/layout/DesktopSidebar';
+import { TopMobileHeader } from './components/layout/TopMobileHeader';
 
 // Pages
 import { SplashScreen } from './pages/SplashScreen';
 import { OnboardingPage } from './pages/OnboardingPage';
+import { ProfileWizardPage } from './pages/ProfileWizardPage';
 import { HomePage } from './pages/HomePage';
 import { MatchingPage } from './pages/MatchingPage';
 import { RandomChatPage } from './pages/RandomChatPage';
@@ -24,10 +25,15 @@ import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { BlockedUsersPage } from './pages/BlockedUsersPage';
+import { TermsPage } from './pages/TermsPage';
+import { SafetyCenterPage } from './pages/SafetyCenterPage';
+import { GuidelinesPage } from './pages/GuidelinesPage';
+import { HelpSupportPage } from './pages/HelpSupportPage';
 
 type ViewType =
   | 'splash'
   | 'onboarding'
+  | 'profile_wizard'
   | 'main'
   | 'matching'
   | 'random_chat'
@@ -36,10 +42,13 @@ type ViewType =
   | 'settings'
   | 'notifications'
   | 'privacy'
-  | 'blocked_users';
+  | 'blocked_users'
+  | 'terms'
+  | 'safety_center'
+  | 'guidelines'
+  | 'help_support';
 
 export const App: React.FC = () => {
-  const isInitialized = useAuthStore((state) => state.isInitialized);
   const hasCompletedOnboarding = useAuthStore((state) => state.hasCompletedOnboarding);
 
   const [view, setView] = useState<ViewType>('splash');
@@ -48,7 +57,6 @@ export const App: React.FC = () => {
 
   // Chat store handlers
   const {
-    status: chatStatus,
     startMatching,
     cancelMatching,
     handleMatchFound,
@@ -140,8 +148,12 @@ export const App: React.FC = () => {
 
   // Handle splash loaded
   const handleSplashLoaded = () => {
+    const wizardDone = localStorage.getItem('nexo_wizard_completed') === 'true';
+
     if (!hasCompletedOnboarding) {
       setView('onboarding');
+    } else if (!wizardDone) {
+      setView('profile_wizard');
     } else {
       setView('main');
     }
@@ -162,13 +174,17 @@ export const App: React.FC = () => {
     setView('friend_chat');
   };
 
-  // Full-screen overlays
+  // Full-screen flows & overlays
   if (view === 'splash') {
     return <SplashScreen onLoaded={handleSplashLoaded} />;
   }
 
   if (view === 'onboarding') {
-    return <OnboardingPage onComplete={() => setView('main')} />;
+    return <OnboardingPage onComplete={() => setView('profile_wizard')} />;
+  }
+
+  if (view === 'profile_wizard') {
+    return <ProfileWizardPage onComplete={() => setView('main')} />;
   }
 
   if (view === 'matching') {
@@ -202,6 +218,10 @@ export const App: React.FC = () => {
         onOpenPrivacy={() => setView('privacy')}
         onOpenBlockedUsers={() => setView('blocked_users')}
         onOpenNotifications={() => setView('notifications')}
+        onOpenTerms={() => setView('terms')}
+        onOpenSafetyCenter={() => setView('safety_center')}
+        onOpenGuidelines={() => setView('guidelines')}
+        onOpenHelpSupport={() => setView('help_support')}
       />
     );
   }
@@ -230,7 +250,28 @@ export const App: React.FC = () => {
     return <BlockedUsersPage onBack={() => setView('settings')} />;
   }
 
-  // Render tab content inside App Shell
+  if (view === 'terms') {
+    return <TermsPage onBack={() => setView('settings')} />;
+  }
+
+  if (view === 'safety_center') {
+    return (
+      <SafetyCenterPage
+        onBack={() => setView('settings')}
+        onOpenGuidelines={() => setView('guidelines')}
+      />
+    );
+  }
+
+  if (view === 'guidelines') {
+    return <GuidelinesPage onBack={() => setView('safety_center')} />;
+  }
+
+  if (view === 'help_support') {
+    return <HelpSupportPage onBack={() => setView('settings')} />;
+  }
+
+  // Render tab content inside clean App Shell (without down nav)
   const renderTabContent = () => {
     switch (currentTab) {
       case 'home':
@@ -238,7 +279,7 @@ export const App: React.FC = () => {
           <HomePage
             onStartMatching={handleStartMatching}
             onOpenFriends={() => setCurrentTab('friends')}
-            onOpenNotifications={() => setView('notifications')}
+            onOpenChats={() => setCurrentTab('chats')}
             onOpenProfile={() => setCurrentTab('profile')}
           />
         );
@@ -269,7 +310,14 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FAF8FC] dark:bg-[#0F0B12] text-[#17131A] dark:text-white transition-colors">
+    <div className="flex flex-col md:flex-row min-h-screen bg-[#FAF8FC] dark:bg-[#0F0B12] text-[#17131A] dark:text-white transition-colors">
+      {/* Mobile Top Header (No bottom nav) */}
+      <TopMobileHeader
+        currentTab={currentTab}
+        onTabChange={(tab) => setCurrentTab(tab)}
+        onOpenNotifications={() => setView('notifications')}
+      />
+
       {/* Desktop Responsive Sidebar */}
       <DesktopSidebar
         currentTab={currentTab}
@@ -278,15 +326,9 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 max-w-5xl mx-auto overflow-y-auto">
+      <main className="flex-1 min-w-0 max-w-4xl mx-auto overflow-y-auto w-full">
         {renderTabContent()}
       </main>
-
-      {/* Mobile Bottom Navigation */}
-      <BottomNav
-        currentTab={currentTab}
-        onTabChange={(tab) => setCurrentTab(tab)}
-      />
     </div>
   );
 };

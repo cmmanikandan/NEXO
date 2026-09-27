@@ -77,11 +77,8 @@ export class Matchmaker {
   }
 
   public getOnlineCount(): number {
-    // Return at least ~2438 base count or active real sockets + dynamic simulation
-    const realCount = this.onlineUsers.size;
-    // Add baseline realistic community count for rich UX
-    const baseline = 2438;
-    return baseline + realCount;
+    // Return live active connected sockets
+    return Math.max(1, this.onlineUsers.size);
   }
 
   // Add user to matchmaking queue

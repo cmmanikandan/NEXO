@@ -6,7 +6,7 @@ import { renderAvatar } from '../../lib/avatars';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useFriendsStore } from '../../store/useFriendsStore';
 import { useThemeStore } from '../../store/useThemeStore';
-import { TabType } from './BottomNav';
+export type TabType = 'home' | 'friends' | 'chats' | 'profile';
 
 interface DesktopSidebarProps {
   currentTab: TabType;

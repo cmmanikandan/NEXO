@@ -24,7 +24,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: true,
   isInitialized: false,
   hasCompletedOnboarding: localStorage.getItem('nexo_onboarded') === 'true',
-  onlineCount: 2438,
+  onlineCount: 1,
 
   initAuth: async () => {
     try {

@@ -1,39 +1,45 @@
 import React, { useState } from 'react';
-import { AVATAR_OPTIONS, renderAvatar } from '../lib/avatars';
+import { AVATAR_OPTIONS, renderAvatar, AvatarGender } from '../lib/avatars';
 import { useAuthStore } from '../store/useAuthStore';
-import { ArrowLeft, Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 
 interface EditProfilePageProps {
   onBack: () => void;
 }
 
 const AVAILABLE_INTERESTS = [
-  'Gaming',
-  'Music',
-  'Travel',
-  'Coding',
-  'Movies',
-  'Sports',
-  'Food',
-  'Art',
-  'Anime',
-  'Books',
-  'Tech',
-  'Fitness',
-  'Photography',
-  'Design',
+  '🎮 Gaming',
+  '🎵 Music',
+  '✈️ Travel',
+  '💻 Coding',
+  '🍿 Movies',
+  '🏀 Sports',
+  '🍜 Food',
+  '🎨 Art',
+  '✨ Anime',
+  '📚 Books',
+  '⚡ Tech',
+  '💪 Fitness',
+  '📸 Photography',
+  '🐾 Pets',
 ];
 
 export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
   const user = useAuthStore((state) => state.user);
   const updateProfile = useAuthStore((state) => state.updateProfile);
 
+  const [genderFilter, setGenderFilter] = useState<AvatarGender>('all');
   const [displayName, setDisplayName] = useState(user?.displayName || '');
-  const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || 'avatar-1');
+  const [selectedAvatar, setSelectedAvatar] = useState(user?.avatarUrl || 'male-1');
   const [bio, setBio] = useState(user?.bio || '');
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || ['Gaming', 'Music']);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(user?.interests || ['🎮 Gaming', '🎵 Music']);
   const [isSaving, setIsSaving] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  const filteredAvatars = AVATAR_OPTIONS.filter((a) => {
+    if (genderFilter === 'all') return true;
+    return a.gender === genderFilter;
+  });
 
   const toggleInterest = (interest: string) => {
     if (selectedInterests.includes(interest)) {
@@ -84,20 +90,48 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Avatar Selection Grid */}
-        <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm">
-          <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-4 text-center">
-            Choose Your Illustrated Avatar
-          </label>
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 justify-items-center">
-            {AVATAR_OPTIONS.map((item) => {
+        {/* Avatar Selection Grid with Male/Female filters */}
+        <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider">
+              Avatar Character
+            </label>
+
+            {/* Filter pills */}
+            <div className="flex p-0.5 bg-purple-100/60 dark:bg-purple-950/40 rounded-xl">
+              {(['all', 'male', 'female'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGenderFilter(g)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-all ${
+                    genderFilter === g
+                      ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-xs'
+                      : 'text-[#74707A] dark:text-[#AAA3B0]'
+                  }`}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Active Avatar preview */}
+          <div className="flex justify-center py-2">
+            <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-md">
+              {renderAvatar(selectedAvatar, 'w-full h-full')}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 justify-items-center max-h-52 overflow-y-auto pr-1">
+            {filteredAvatars.map((item) => {
               const isSelected = selectedAvatar === item.id;
               return (
                 <button
                   type="button"
                   key={item.id}
                   onClick={() => setSelectedAvatar(item.id)}
-                  className={`relative w-14 h-14 rounded-full overflow-hidden transition-all btn-press ${
+                  className={`relative w-13 h-13 rounded-full overflow-hidden transition-all btn-press ${
                     isSelected
                       ? 'ring-4 ring-[#8B3FA3] ring-offset-2 dark:ring-offset-[#18121C] scale-105'
                       : 'opacity-70 hover:opacity-100'
@@ -106,7 +140,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
                   {item.render('w-full h-full')}
                   {isSelected && (
                     <div className="absolute inset-0 bg-[#5B1B66]/30 flex items-center justify-center">
-                      <Check className="w-5 h-5 text-white stroke-[3]" />
+                      <Check className="w-4 h-4 text-white stroke-[3]" />
                     </div>
                   )}
                 </button>
@@ -115,7 +149,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
           </div>
         </div>
 
-        {/* Display Name */}
+        {/* Display Name & Bio */}
         <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-2">
@@ -129,12 +163,8 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
               placeholder="e.g. Anonymous #4821"
               className="w-full px-4 py-3 rounded-2xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 text-sm font-semibold text-[#17131A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#8B3FA3]"
             />
-            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1.5">
-              Keep it anonymous to protect your privacy.
-            </p>
           </div>
 
-          {/* Bio */}
           <div>
             <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-2">
               Short Bio
@@ -156,9 +186,6 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
             <label className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider">
               Interests ({selectedInterests.length}/8)
             </label>
-            <span className="text-[11px] text-purple-600 dark:text-purple-400 font-medium">
-              Used for matching vibe
-            </span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -182,7 +209,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
           </div>
         </div>
 
-        {/* Save CTA */}
+        {/* Save Button */}
         <button
           type="submit"
           disabled={isSaving}
@@ -191,7 +218,7 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
           {success ? (
             <>
               <Check className="w-4 h-4 text-emerald-300" />
-              <span>Saved!</span>
+              <span>Saved Successfully!</span>
             </>
           ) : isSaving ? (
             <span>Saving changes...</span>

@@ -3,7 +3,6 @@ import {
   Shield,
   Bell,
   Moon,
-  Sun,
   Globe,
   Ban,
   HelpCircle,
@@ -11,6 +10,8 @@ import {
   ChevronRight,
   ArrowLeft,
   UserCheck,
+  FileText,
+  AlertTriangle,
 } from 'lucide-react';
 import { useThemeStore } from '../store/useThemeStore';
 import { useAuthStore } from '../store/useAuthStore';
@@ -20,6 +21,10 @@ interface SettingsPageProps {
   onOpenPrivacy: () => void;
   onOpenBlockedUsers: () => void;
   onOpenNotifications: () => void;
+  onOpenTerms: () => void;
+  onOpenSafetyCenter: () => void;
+  onOpenGuidelines: () => void;
+  onOpenHelpSupport: () => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -27,6 +32,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onOpenPrivacy,
   onOpenBlockedUsers,
   onOpenNotifications,
+  onOpenTerms,
+  onOpenSafetyCenter,
+  onOpenGuidelines,
+  onOpenHelpSupport,
 }) => {
   const { theme, setTheme } = useThemeStore();
   const user = useAuthStore((state) => state.user);
@@ -82,7 +91,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         </div>
 
-        {/* Grouped Settings Rows */}
+        {/* Preferences & Safety */}
         <div>
           <h2 className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-2.5 px-1">
             Preferences & Safety
@@ -125,8 +134,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div className="flex items-center gap-3.5">
                 <Shield className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 <div>
-                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Privacy & Safety</p>
-                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">How your identity is protected</p>
+                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Privacy & Protection</p>
+                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">How your identity is secured</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -161,32 +170,84 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         </div>
 
-        {/* Support & About */}
+        {/* Safety & Legal Center */}
         <div>
           <h2 className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-2.5 px-1">
-            About NEXO
+            Safety & Legal
           </h2>
           <div className="rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm divide-y divide-purple-100/60 dark:divide-purple-950/40 overflow-hidden">
-            <div className="flex items-center justify-between p-4">
+            {/* Safety Center */}
+            <button
+              onClick={onOpenSafetyCenter}
+              className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left"
+            >
               <div className="flex items-center gap-3.5">
-                <Info className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
-                <div>
-                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Version</p>
-                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">NEXO v1.0.0 Production</p>
-                </div>
-              </div>
-              <span className="text-xs text-gray-400">Latest</span>
-            </div>
-
-            <div className="flex items-center justify-between p-4">
-              <div className="flex items-center gap-3.5">
-                <HelpCircle className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
+                <Shield className="w-5 h-5 text-emerald-500" />
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Safety Center</p>
-                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">Guidelines & Community Respect</p>
+                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">Guidelines & protection measures</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            {/* Community Guidelines */}
+            <button
+              onClick={onOpenGuidelines}
+              className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left"
+            >
+              <div className="flex items-center gap-3.5">
+                <AlertTriangle className="w-5 h-5 text-amber-500" />
+                <div>
+                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Community Guidelines</p>
+                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">Rules for respect & good vibes</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            {/* Terms of Service */}
+            <button
+              onClick={onOpenTerms}
+              className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left"
+            >
+              <div className="flex items-center gap-3.5">
+                <FileText className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
+                <div>
+                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Terms of Service</p>
+                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">Platform rules and user agreement</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            {/* Help & Support */}
+            <button
+              onClick={onOpenHelpSupport}
+              className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left"
+            >
+              <div className="flex items-center gap-3.5">
+                <HelpCircle className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
+                <div>
+                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Help & Support</p>
+                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">FAQs & contact inquiries</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-gray-400" />
+            </button>
+
+            {/* Version */}
+            <div className="flex items-center justify-between p-4">
+              <div className="flex items-center gap-3.5">
+                <Info className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm font-bold text-[#17131A] dark:text-white">App Version</p>
+                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">NEXO v1.0.0 Production</p>
+                </div>
+              </div>
+              <span className="text-xs text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/30 px-2 py-0.5 rounded-full">
+                Live
+              </span>
             </div>
           </div>
         </div>
