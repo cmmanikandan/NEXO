@@ -66,7 +66,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
                   <Moon className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
@@ -103,15 +103,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {/* Account */}
             <div className="flex items-center justify-between p-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center shrink-0">
-                  <UserCheck className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Account Status</p>
                   <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">Anonymous #{user?.anonymousNumber || 'User'}</p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-0.5 rounded-full border border-emerald-200/50 dark:border-emerald-900/50">
+              <span className="text-[11px] font-semibold text-[#8B3FA3] dark:text-[#C084FC] bg-purple-50 dark:bg-purple-950/40 px-2.5 py-0.5 rounded-full border border-purple-200/50 dark:border-purple-900/50">
                 Active
               </span>
             </div>
@@ -122,8 +122,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center shrink-0">
-                  <Bell className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Notifications</p>
@@ -139,8 +139,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center shrink-0">
-                  <Shield className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Privacy & Protection</p>
@@ -156,8 +156,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center shrink-0">
-                  <Ban className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <Ban className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Blocked Users</p>
@@ -170,8 +170,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {/* Language */}
             <div className="flex items-center justify-between p-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-100 dark:bg-sky-900/40 flex items-center justify-center shrink-0">
-                  <Globe className="w-5 h-5 text-sky-600 dark:text-sky-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Language</p>
@@ -197,8 +197,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center shrink-0">
-                  <Shield className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <Shield className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Safety Center</p>
@@ -214,8 +214,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Community Guidelines</p>
@@ -231,8 +231,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Terms of Service</p>
@@ -248,8 +248,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center shrink-0">
-                  <HelpCircle className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <HelpCircle className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">Help & Support</p>
@@ -262,15 +262,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             {/* Version */}
             <div className="flex items-center justify-between p-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                  <Info className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
+                  <Info className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-[#17131A] dark:text-white">App Version</p>
                   <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">NEXO v1.0.0 Production</p>
                 </div>
               </div>
-              <span className="text-xs text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-0.5 rounded-full border border-emerald-200/50 dark:border-emerald-900/50">
+              <span className="text-xs text-[#8B3FA3] dark:text-[#C084FC] font-semibold bg-purple-50 dark:bg-purple-950/40 px-2.5 py-0.5 rounded-full border border-purple-200/50 dark:border-purple-900/50">
                 Live
               </span>
             </div>

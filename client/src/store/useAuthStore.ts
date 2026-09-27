@@ -36,7 +36,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // 2. Fetch or create profile on backend
       const res = await api.getProfile();
-      const profile = res.profile;
+      let profile = res.profile;
+
+      // Check if user has updated local profile cache
+      const cached = localStorage.getItem(`nexo_cached_profile_${profile.id}`) || localStorage.getItem('nexo_cached_profile');
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.id === profile.id) {
+            profile = { ...profile, ...parsed };
+          }
+        } catch (e) {
+          // ignore error
+        }
+      }
 
       set({
         user: profile,
@@ -70,16 +83,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (err) {
       console.error('Failed to initialize NEXO auth session:', err);
       // Graceful fallback for mock local experience
-      const fallbackUser: UserProfile = {
+      const cached = localStorage.getItem('nexo_cached_profile');
+      let fallbackUser: UserProfile = {
         id: 'anon-local-' + Date.now(),
         anonymousNumber: Math.floor(1000 + Math.random() * 9000),
         displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
-        avatarUrl: 'avatar-1',
+        avatarUrl: 'M1',
         bio: 'Just here to meet interesting people.',
-        interests: ['Gaming', 'Music'],
+        interests: ['🎮 Gaming', '🎵 Music'],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
+      if (cached) {
+        try {
+          fallbackUser = { ...fallbackUser, ...JSON.parse(cached) };
+        } catch (e) {
+          // ignore
+        }
+      }
       set({
         user: fallbackUser,
         token: 'local-demo-token',
@@ -90,24 +111,44 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   updateProfile: async (data) => {
+    // 1. Optimistically update local user state immediately
+    const currentUser = get().user;
+    if (currentUser) {
+      const updatedUser: UserProfile = {
+        ...currentUser,
+        displayName: data.displayName !== undefined ? data.displayName : currentUser.displayName,
+        avatarUrl: data.avatarUrl !== undefined ? data.avatarUrl : currentUser.avatarUrl,
+        bio: data.bio !== undefined ? data.bio : currentUser.bio,
+        interests: data.interests !== undefined ? data.interests : currentUser.interests,
+        updatedAt: new Date().toISOString(),
+      };
+      set({ user: updatedUser });
+      localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
+      localStorage.setItem('nexo_cached_profile', JSON.stringify(updatedUser));
+    }
+
     try {
       const res = await api.updateProfile(data);
-      set({ user: res.profile });
+      if (res?.profile) {
+        set({ user: res.profile });
+        localStorage.setItem(`nexo_cached_profile_${res.profile.id}`, JSON.stringify(res.profile));
+        localStorage.setItem('nexo_cached_profile', JSON.stringify(res.profile));
+      }
 
-      if (socket.connected && res.profile) {
+      const activeProfile = res?.profile || get().user;
+      if (socket.connected && activeProfile) {
         const publicProf: PublicProfile = {
-          id: res.profile.id,
-          anonymousNumber: res.profile.anonymousNumber,
-          displayName: res.profile.displayName,
-          avatarUrl: res.profile.avatarUrl,
-          bio: res.profile.bio,
-          interests: res.profile.interests,
+          id: activeProfile.id,
+          anonymousNumber: activeProfile.anonymousNumber,
+          displayName: activeProfile.displayName,
+          avatarUrl: activeProfile.avatarUrl,
+          bio: activeProfile.bio,
+          interests: activeProfile.interests,
         };
         socket.emit('user:init', { token: get().token || '', userProfile: publicProf });
       }
     } catch (err) {
-      console.error('Error updating profile:', err);
-      throw err;
+      console.warn('Network updateProfile sync error, local state retained:', err);
     }
   },
 

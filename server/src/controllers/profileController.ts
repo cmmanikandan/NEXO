@@ -4,10 +4,10 @@ import { db } from '../database/db';
 import { z } from 'zod';
 
 const updateProfileSchema = z.object({
-  displayName: z.string().min(2).max(40).optional(),
+  displayName: z.string().min(1).max(50).optional(),
   avatarUrl: z.string().min(1).max(100).optional(),
-  bio: z.string().max(180).optional(),
-  interests: z.array(z.string().max(30)).max(10).optional(),
+  bio: z.string().max(300).optional(),
+  interests: z.array(z.string().max(60)).max(20).optional(),
 });
 
 export async function getMyProfile(req: AuthRequest, res: Response) {

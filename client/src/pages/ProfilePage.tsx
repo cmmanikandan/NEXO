@@ -93,13 +93,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Safety Notice footer */}
-      <div className="text-center mt-6">
-        <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">
-          Your Firebase UID and real identity are never exposed to anyone.
-        </p>
-      </div>
     </div>
   );
 };
