@@ -20,12 +20,14 @@ interface ChatState {
   nextPerson: () => void;
   leaveChat: () => void;
   resetRandomChat: () => void;
+  sendReaction: (messageId: string, emoji: string) => void;
 
   // Socket event triggers
   handleMatchFound: (data: { roomId: string; partner: PublicProfile }) => void;
   handleIncomingMessage: (msg: TemporaryMessage) => void;
   handlePartnerTyping: (data: { senderId: string; isTyping: boolean }) => void;
   handlePartnerLeft: (reason: 'next' | 'disconnected' | 'left') => void;
+  handleReaction: (data: { messageId: string; userId: string; emoji: string }) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -151,5 +153,33 @@ export const useChatStore = create<ChatState>((set, get) => ({
       partnerLeftReason: reason,
       isPartnerTyping: false,
     });
+  },
+
+  sendReaction: (messageId: string, emoji: string) => {
+    const { roomId } = get();
+    const currentUser = useAuthStore.getState().user;
+    if (!currentUser) return;
+
+    set((state) => ({
+      messages: state.messages.map((m) =>
+        m.id === messageId
+          ? { ...m, reactions: { ...(m.reactions || {}), [currentUser.id]: emoji } }
+          : m
+      ),
+    }));
+
+    if (roomId) {
+      socket.emit('chat:reaction', { roomId, messageId, emoji });
+    }
+  },
+
+  handleReaction: ({ messageId, userId, emoji }) => {
+    set((state) => ({
+      messages: state.messages.map((m) =>
+        m.id === messageId
+          ? { ...m, reactions: { ...(m.reactions || {}), [userId]: emoji } }
+          : m
+      ),
+    }));
   },
 }));

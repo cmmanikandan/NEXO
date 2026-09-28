@@ -70,11 +70,17 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
       ref={containerRef}
       className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3 overscroll-contain select-text"
     >
-      {/* Notice Header for Ephemeral Random Chats */}
-      {isEphemeral && (
+      {/* Notice Header: Ephemeral random chat vs Permanent friends */}
+      {isEphemeral ? (
         <div className="text-center my-2">
           <span className="inline-block px-3 py-1 rounded-full text-[11px] font-medium bg-purple-100/60 dark:bg-purple-950/40 text-[#8B3FA3] dark:text-[#EEDCF5] border border-purple-200/40 dark:border-purple-900/40">
             🔒 Anonymous temporary chat. Messages are never saved.
+          </span>
+        </div>
+      ) : (
+        <div className="text-center my-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/60">
+            🎉 Permanent Friends · You can chat anytime from Friends & Chats!
           </span>
         </div>
       )}
@@ -396,15 +402,19 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-sm bg-white dark:bg-[#18121C] rounded-t-3xl sm:rounded-3xl border-t sm:border border-purple-100 dark:border-purple-900/60 shadow-2xl p-4 z-10 animate-in slide-in-from-bottom duration-200 safe-bottom">
-        {/* Quick Reactions Bar */}
+      <div className="relative w-full max-w-sm sm:max-w-md bg-white dark:bg-[#18121C] rounded-t-3xl sm:rounded-3xl border-t sm:border border-purple-100 dark:border-purple-900/60 shadow-2xl px-4 pt-2.5 pb-6 sm:pb-4 z-10 animate-in slide-in-from-bottom duration-200 safe-bottom">
+        {/* Sleek bottom sheet drag handle for mobile & clean top anchor */}
+        <div className="w-10 h-1 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-2.5" />
+
+        {/* Quick Reactions Bar - Compact and tight */}
         {!isDeleted && (
-          <div className="flex items-center justify-around py-2 px-1 mb-3 bg-purple-50/80 dark:bg-purple-950/40 rounded-2xl border border-purple-100/60 dark:border-purple-900/40">
+          <div className="flex items-center justify-around py-1.5 px-2 mb-2 bg-purple-50/90 dark:bg-purple-950/50 rounded-2xl border border-purple-100 dark:border-purple-900/50">
             {QUICK_REACTIONS.map((emoji) => (
               <button
                 key={emoji}
+                type="button"
                 onClick={() => onReaction(emoji)}
-                className="text-2xl hover:scale-130 active:scale-95 transition-transform p-1.5"
+                className="text-2xl hover:scale-130 active:scale-95 transition-transform p-1 rounded-xl"
               >
                 {emoji}
               </button>
@@ -413,7 +423,7 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
         )}
 
         {/* Action Items */}
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {!isDeleted && (
             <button
               onClick={() =>

@@ -19,15 +19,16 @@ import { NexoLogo } from '../components/common/NexoLogo';
 import { MatchingPage } from './MatchingPage';
 
 import { socket } from '../lib/socket';
-import { PublicProfile, MessageReply } from '@shared/types';
+import { PublicProfile, MessageReply, Friendship } from '@shared/types';
 import { NexoToastContainer } from '../components/common/NexoToastContainer';
 import { nexoToast } from '../store/useToastStore';
 
 interface RandomChatPageProps {
   onReturnHome: () => void;
+  onOpenFriendChat?: (friendship: Friendship) => void;
 }
 
-export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) => {
+export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome, onOpenFriendChat }) => {
   const currentUserId = useAuthStore((state) => state.user?.id || '');
   const {
     status,
@@ -186,7 +187,10 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
       accept: true,
       requestId: reqId,
     });
-    await useFriendsStore.getState().acceptRequest(reqId);
+    await useFriendsStore.getState().acceptRequest(reqId, {
+      id: incomingFriendRequest.sender.id,
+      profile: incomingFriendRequest.sender,
+    });
     setRequestStatus('accepted');
     setIncomingFriendRequest(null);
     setResponseNotice(`🎉 You and ${partner?.displayName} are now friends!`);
@@ -374,8 +378,9 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
           currentUserId={currentUserId}
           partnerAvatar={partner.avatarUrl}
           partnerName={partner.displayName}
-          isEphemeral={true}
+          isEphemeral={requestStatus !== 'accepted'}
           onReply={setReplyingTo}
+          onReaction={(messageId, emoji) => useChatStore.getState().sendReaction(messageId, emoji)}
         />
 
         {/* Partner Typing status */}
@@ -407,14 +412,48 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
 
       {/* Bottom Sticky Action: NEXT PERSON & Message Composer */}
       <div className="shrink-0 flex flex-col border-t border-purple-100/70 dark:border-purple-950/60 bg-white dark:bg-[#18121C] z-30">
-        {/* Prominent NEXT PERSON Action Bar */}
+        {/* Prominent NEXT PERSON Action Bar / Friends Transition */}
         <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-purple-50 via-white to-purple-50 dark:from-purple-950/30 dark:via-[#18121C] dark:to-purple-950/30 border-b border-purple-100/40 dark:border-purple-950/40">
-          <span className="text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0] flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#8B3FA3] dark:bg-[#C084FC]" />
-            Temporary Chat
-          </span>
+          {requestStatus === 'accepted' ? (
+            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              Permanent Friends
+            </span>
+          ) : (
+            <span className="text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0] flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8B3FA3] dark:bg-[#C084FC]" />
+              Temporary Chat
+            </span>
+          )}
 
-          <NextButton onClick={handleNextClick} />
+          <div className="flex items-center gap-2">
+            {requestStatus === 'accepted' && onOpenFriendChat && (
+              <button
+                type="button"
+                onClick={() => {
+                  const friends = useFriendsStore.getState().friends;
+                  const currentFriendship = friends.find((f) => f.friendId === partner.id);
+                  if (currentFriendship) {
+                    onOpenFriendChat(currentFriendship);
+                  } else {
+                    onOpenFriendChat({
+                      id: `f_${currentUserId}_${partner.id}`,
+                      userId: currentUserId,
+                      friendId: partner.id,
+                      friend: partner,
+                      status: 'active',
+                      createdAt: new Date().toISOString(),
+                      isOnline: true,
+                    });
+                  }
+                }}
+                className="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#5B1B66] to-[#8B3FA3] text-white text-xs font-bold shadow-xs hover:brightness-110 transition-all flex items-center gap-1.5 btn-press"
+              >
+                <span>Open in Chats 💬</span>
+              </button>
+            )}
+            <NextButton onClick={handleNextClick} />
+          </div>
         </div>
 
         {/* Message Composer */}

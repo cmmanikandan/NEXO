@@ -65,7 +65,9 @@ export interface TemporaryMessage {
   content: string;
   timestamp: number;
   replyTo?: MessageReply;
+  reactions?: Record<string, string>; // userId -> emoji
 }
+
 
 // Persistent Friend Chat Message (Saved to Supabase DB & Firestore)
 export interface PersistentMessage {
@@ -161,6 +163,7 @@ export interface ServerToClientEvents {
   'chat:partnerLeft': (data: { reason: 'next' | 'disconnected' | 'left' }) => void;
   'chat:friendRequest': (data: { sender: PublicProfile; requestId: string }) => void;
   'chat:friendResponse': (data: { accepted: boolean; responderName: string }) => void;
+  'chat:reaction': (data: { messageId: string; userId: string; emoji: string }) => void;
 
   // Friend persistent Chat
   'friend:message': (message: PersistentMessage) => void;
@@ -197,6 +200,8 @@ export interface ClientToServerEvents {
   'chat:leave': (data: { roomId: string }) => void;
   'chat:friendRequest': (data: { roomId: string }) => void;
   'chat:friendResponse': (data: { roomId: string; accept: boolean; requestId?: string }) => void;
+  'chat:reaction': (data: { roomId: string; messageId: string; emoji: string }) => void;
+
 
   // Friend Real-Time Chat
   'friend:send': (data: { receiverId: string; content: string; conversationId?: string; replyTo?: MessageReply }) => void;

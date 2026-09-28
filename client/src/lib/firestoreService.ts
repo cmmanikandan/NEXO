@@ -142,7 +142,8 @@ export const firestoreService = {
    */
   async acceptFriendRequest(
     requestId: string,
-    acceptorProfile: PublicProfile
+    acceptorProfile: PublicProfile,
+    fallbackPartner?: { id: string; profile: PublicProfile }
   ): Promise<{ success: boolean; friendship?: Friendship }> {
     if (!firestore) {
       // Local fallback
@@ -150,16 +151,10 @@ export const firestoreService = {
       if (receiverId) {
         const cachedReqs = getLocalCache<FriendRequest[]>(`${LOCAL_REQUESTS_PREFIX}${receiverId}`) || [];
         const req = cachedReqs.find((r) => r.id === requestId);
-        if (req) {
-          const senderId = req.senderId;
-          const senderProfile = req.sender || {
-            id: senderId,
-            anonymousNumber: 1000,
-            displayName: 'Friend',
-            avatarUrl: 'M1',
-            bio: '',
-            interests: [],
-          };
+        const senderId = req ? req.senderId : fallbackPartner?.id;
+        const senderProfile = req ? req.sender : fallbackPartner?.profile;
+
+        if (senderId && senderProfile) {
           const now = Date.now();
           const receiverFriendship: Friendship = {
             id: `f_${receiverId}_${senderId}`,
@@ -207,7 +202,61 @@ export const firestoreService = {
     try {
       const requestRef = doc(firestore, 'friendRequests', requestId);
       const reqSnap = await getDoc(requestRef);
+
       if (!reqSnap.exists()) {
+        if (fallbackPartner) {
+          const senderId = fallbackPartner.id;
+          const receiverId = acceptorProfile.id;
+          const senderProfile = fallbackPartner.profile;
+          const receiverProfile = acceptorProfile;
+          const now = Date.now();
+          const batch = writeBatch(firestore);
+
+          const senderFriendRef = doc(firestore, `friends/${senderId}/friendsList`, receiverId);
+          const senderFriendship: Friendship = {
+            id: `f_${senderId}_${receiverId}`,
+            userId: senderId,
+            friendId: receiverId,
+            friend: receiverProfile,
+            status: 'active',
+            createdAt: new Date(now).toISOString(),
+          };
+          batch.set(senderFriendRef, { ...senderFriendship, createdAtTimestamp: now });
+
+          const receiverFriendRef = doc(firestore, `friends/${receiverId}/friendsList`, senderId);
+          const receiverFriendship: Friendship = {
+            id: `f_${receiverId}_${senderId}`,
+            userId: receiverId,
+            friendId: senderId,
+            friend: senderProfile,
+            status: 'active',
+            createdAt: new Date(now).toISOString(),
+          };
+          batch.set(receiverFriendRef, { ...receiverFriendship, createdAtTimestamp: now });
+
+          const convId = getConversationId(senderId, receiverId);
+          const convRef = doc(firestore, 'conversations', convId);
+          batch.set(
+            convRef,
+            {
+              id: convId,
+              participants: [senderId, receiverId],
+              updatedAt: now,
+            },
+            { merge: true }
+          );
+
+          await batch.commit();
+
+          const receiverFriends = getLocalCache<Friendship[]>(`${LOCAL_FRIENDS_PREFIX}${receiverId}`) || [];
+          setLocalCache(`${LOCAL_FRIENDS_PREFIX}${receiverId}`, [
+            receiverFriendship,
+            ...receiverFriends.filter((f) => f.friendId !== senderId),
+          ]);
+
+          return { success: true, friendship: receiverFriendship };
+        }
+
         console.warn('[firestoreService] acceptFriendRequest: request not found', requestId);
         return { success: false };
       }
@@ -268,6 +317,12 @@ export const firestoreService = {
       );
 
       await batch.commit();
+
+      const receiverFriends = getLocalCache<Friendship[]>(`${LOCAL_FRIENDS_PREFIX}${receiverId}`) || [];
+      setLocalCache(`${LOCAL_FRIENDS_PREFIX}${receiverId}`, [
+        receiverFriendship,
+        ...receiverFriends.filter((f) => f.friendId !== senderId),
+      ]);
 
       return { success: true, friendship: receiverFriendship };
     } catch (err) {

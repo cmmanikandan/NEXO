@@ -146,6 +146,14 @@ export const App: React.FC = () => {
         if (useChatStore.getState().status === 'matching') {
           cancelMatching();
         }
+      } else {
+        // Prevent browser back button from unexpectedly throwing user into matching screen
+        const chatStatus = useChatStore.getState().status;
+        if (chatStatus !== 'in_chat' && chatStatus !== 'matching') {
+          setView('main');
+          setCurrentTab(currentTab === 'friends' ? 'friends' : 'chats');
+          return;
+        }
       }
 
       setView(destView);
@@ -189,12 +197,20 @@ export const App: React.FC = () => {
       handlePartnerTyping(data);
     });
 
-    socket.on('chat:partnerLeft', () => {
+    socket.on('chat:reaction', (data) => {
+      useChatStore.getState().handleReaction(data);
+    });
+
+    socket.on('chat:partnerLeft', (data) => {
       // Partner left or clicked Next — show toast and automatically find next match
-      nexoToast.theyLeft();
+      const reason = data?.reason;
+      if (reason === 'next') {
+        nexoToast.show('Stranger skipped the chat. Finding next match...');
+      } else {
+        nexoToast.theyLeft();
+      }
       useChatStore.getState().resetRandomChat();
       setView('random_chat');
-      socket.emit('match:start');
     });
 
     socket.on('friend:message', (msg) => {
@@ -276,6 +292,7 @@ export const App: React.FC = () => {
       socket.off('match:error');
       socket.off('chat:message');
       socket.off('chat:typing');
+      socket.off('chat:reaction');
       socket.off('chat:partnerLeft');
       socket.off('friend:message');
       socket.off('friend:onlineStatus');
@@ -334,6 +351,14 @@ export const App: React.FC = () => {
     navigateTo('friend_chat');
   };
 
+  const handleBackFromFriendChat = () => {
+    setActiveFriendship(null);
+    setView('main');
+    const returnTab = currentTab === 'friends' ? 'friends' : 'chats';
+    setCurrentTab(returnTab);
+    window.history.replaceState({ view: 'main', tab: returnTab }, '');
+  };
+
   // Full-screen flows & overlays
   if (view === 'splash') {
     return <SplashScreen onLoaded={handleSplashLoaded} />;
@@ -354,6 +379,7 @@ export const App: React.FC = () => {
           setView('main');
           setCurrentTab('home');
         }}
+        onOpenFriendChat={handleOpenFriendChat}
       />
     );
   }
@@ -362,7 +388,7 @@ export const App: React.FC = () => {
     return (
       <FriendChatPage
         friendship={activeFriendship}
-        onBack={goBack}
+        onBack={handleBackFromFriendChat}
         onBlockFriend={() => {
           setView('main');
           setCurrentTab('friends');

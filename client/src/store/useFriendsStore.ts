@@ -40,7 +40,7 @@ interface FriendsState {
   fetchFriends: () => Promise<void>;
   fetchRequests: () => Promise<void>;
   sendFriendRequest: (targetUserId: string, targetProfile?: PublicProfile) => Promise<{ success: boolean; alreadyExists?: boolean; alreadyFriends?: boolean }>;
-  acceptRequest: (requestId: string) => Promise<boolean>;
+  acceptRequest: (requestId: string, fallbackPartner?: { id: string; profile: PublicProfile }) => Promise<boolean>;
   declineRequest: (requestId: string) => Promise<boolean>;
   removeFriend: (friendId: string) => Promise<boolean>;
   blockFriend: (friendId: string) => Promise<boolean>;
@@ -206,7 +206,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     return { success: true };
   },
 
-  acceptRequest: async (requestId: string) => {
+  acceptRequest: async (requestId: string, fallbackPartner?: { id: string; profile: PublicProfile }) => {
     const currentUser = useAuthStore.getState().user;
     if (!currentUser) return false;
 
@@ -221,7 +221,7 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
 
     try {
       // 1. Firestore accept & batch friendship creation
-      const res = await firestoreService.acceptFriendRequest(requestId, acceptorProfile);
+      const res = await firestoreService.acceptFriendRequest(requestId, acceptorProfile, fallbackPartner);
 
       // 2. Also inform API and Socket
       api.acceptFriendRequest(requestId).catch(() => {});

@@ -104,8 +104,43 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
 
     // 4. Temporary Random Chat - Send Message (NEVER saved to permanent DB)
     socket.on('chat:send', ({ roomId, content, replyTo }) => {
-      const userData = socketUserMap.get(socket.id);
-      if (!userData || !content || !content.trim()) return;
+      let userData = socketUserMap.get(socket.id);
+      if (!userData) {
+        // Fallback user identification so message is never dropped
+        const fallbackUserId = `user_${socket.id.slice(0, 8)}`;
+        userData = {
+          userId: fallbackUserId,
+          profile: {
+            id: fallbackUserId,
+            anonymousNumber: Math.floor(1000 + Math.random() * 9000),
+            displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
+            avatarUrl: 'M1',
+            bio: 'Online & ready to chat',
+            interests: ['General'],
+          },
+        };
+        socketUserMap.set(socket.id, userData);
+        userSocketMap.set(userData.userId, socket.id);
+      }
+      if (!content || !content.trim()) return;
+
+      // Ensure socket is joined to roomId
+      if (!socket.rooms.has(roomId)) {
+        socket.join(roomId);
+      }
+
+      // Ensure partner is joined as well if active
+      const activeRoom = matchmaker.getRoom(roomId) || matchmaker.getRoomByUserId(userData.userId)?.room;
+      if (activeRoom) {
+        const partnerUser = activeRoom.userA.userId === userData.userId ? activeRoom.userB : activeRoom.userA;
+        const partnerSocketId = userSocketMap.get(partnerUser.userId) || partnerUser.socketId;
+        if (partnerSocketId) {
+          const partnerSocket = io.sockets.sockets.get(partnerSocketId);
+          if (partnerSocket && !partnerSocket.rooms.has(roomId)) {
+            partnerSocket.join(roomId);
+          }
+        }
+      }
 
       const trimmed = content.trim().slice(0, 1000);
       const tempMessage: TemporaryMessage = {
@@ -121,7 +156,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         } : undefined,
       };
 
-      // Broadcast only to members of the temporary room
+      // Broadcast to members of the temporary room
       io.to(roomId).emit('chat:message', tempMessage);
     });
 
@@ -133,6 +168,18 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       socket.to(roomId).emit('chat:typing', {
         senderId: userData.userId,
         isTyping,
+      });
+    });
+
+    // 5b. Temporary Random Chat - Reactions
+    socket.on('chat:reaction', ({ roomId, messageId, emoji }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData || !roomId) return;
+
+      io.to(roomId).emit('chat:reaction', {
+        messageId,
+        userId: userData.userId,
+        emoji,
       });
     });
 
@@ -234,19 +281,43 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       const targetRoomId = roomId || (userData ? matchmaker.getRoomByUserId(userData.userId)?.roomId : null);
 
       let partnerSocketId: string | null = null;
+      let partnerUser: QueuedUser | null = null;
       if (activeRoom && userData) {
-        const partnerUser = activeRoom.userA.userId === userData.userId ? activeRoom.userB : activeRoom.userA;
+        partnerUser = activeRoom.userA.userId === userData.userId ? activeRoom.userB : activeRoom.userA;
         partnerSocketId = userSocketMap.get(partnerUser.userId) || partnerUser.socketId;
       }
 
       if (targetRoomId) {
         matchmaker.destroyRoom(targetRoomId);
         socket.leave(targetRoomId);
-        socket.to(targetRoomId).emit('chat:partnerLeft', { reason: 'left' });
+        if (partnerSocketId) {
+          const pSocket = io.sockets.sockets.get(partnerSocketId);
+          if (pSocket) pSocket.leave(targetRoomId);
+        }
       }
 
       if (partnerSocketId) {
         io.to(partnerSocketId).emit('chat:partnerLeft', { reason: 'left' });
+        io.to(partnerSocketId).emit('match:searching');
+      }
+
+      if (partnerUser && partnerSocketId) {
+        const partnerMatch = matchmaker.enqueue({
+          userId: partnerUser.userId,
+          socketId: partnerSocketId,
+          profile: partnerUser.profile,
+          joinedAt: Date.now(),
+        });
+
+        if (partnerMatch) {
+          const { roomId: pRoomId, userA: pA, userB: pB } = partnerMatch;
+          const pSocketA = io.sockets.sockets.get(pA.socketId);
+          const pSocketB = io.sockets.sockets.get(pB.socketId);
+          if (pSocketA) pSocketA.join(pRoomId);
+          if (pSocketB) pSocketB.join(pRoomId);
+          io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
+          io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
+        }
       }
 
       if (userData) {
