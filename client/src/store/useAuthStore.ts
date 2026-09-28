@@ -3,6 +3,7 @@ import { UserProfile, PublicProfile, TermsAcceptanceInfo } from '@shared/types';
 import { getAnonymousToken } from '../lib/firebase';
 import { api } from '../lib/api';
 import { socket } from '../lib/socket';
+import { useProfileCache } from './useProfileCache';
 
 export const CURRENT_TERMS_VERSION = '2026-09-01';
 
@@ -56,22 +57,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { token } = await getAnonymousToken();
       api.setToken(token);
 
-      // 2. Fetch or create profile on backend
       const res = await api.getProfile();
-      let profile = res.profile;
-
-      // Check if user has updated local profile cache
-      const cached = localStorage.getItem(`nexo_cached_profile_${profile.id}`) || localStorage.getItem('nexo_cached_profile');
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          if (parsed && parsed.id === profile.id) {
-            profile = { ...profile, ...parsed };
-          }
-        } catch (e) {
-          // ignore error
-        }
-      }
+      const profile = res.profile; // Always trust server — never merge localStorage over it
 
       // Seamless flow: Terms & Safety rules are agreed by default upon joining
       localStorage.setItem(`nexo_terms_accepted_${profile.id}`, CURRENT_TERMS_VERSION);
@@ -97,6 +84,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         termsStatus: activeTermsStatus,
         isLoading: false,
         isInitialized: true,
+      });
+
+      // Seed the global profile cache with own profile
+      useProfileCache.getState().upsertProfile({
+        id: profile.id,
+        anonymousNumber: profile.anonymousNumber,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarUrl,
+        bio: profile.bio,
+        interests: profile.interests,
       });
 
       // 4. Connect & Register with Socket.IO
@@ -215,20 +212,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         updatedAt: new Date().toISOString(),
       };
       set({ user: updatedUser });
-      localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
-      localStorage.setItem('nexo_cached_profile', JSON.stringify(updatedUser));
     }
 
     try {
+      // 2. Persist to server (server is source of truth)
       const res = await api.updateProfile(data);
       if (res?.profile) {
         set({ user: res.profile });
-        localStorage.setItem(`nexo_cached_profile_${res.profile.id}`, JSON.stringify(res.profile));
-        localStorage.setItem('nexo_cached_profile', JSON.stringify(res.profile));
       }
 
       const activeProfile = res?.profile || get().user;
-      if (socket.connected && activeProfile) {
+      if (activeProfile) {
         const publicProf: PublicProfile = {
           id: activeProfile.id,
           anonymousNumber: activeProfile.anonymousNumber,
@@ -237,7 +231,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           bio: activeProfile.bio,
           interests: activeProfile.interests,
         };
-        socket.emit('user:init', { token: get().token || '', userProfile: publicProf });
+
+        // 3. Update centralized profile cache
+        useProfileCache.getState().upsertProfile(publicProf);
+
+        // 4. Re-register with socket so server has the latest profile
+        if (socket.connected) {
+          socket.emit('user:init', { token: get().token || '', userProfile: publicProf });
+          // 5. Broadcast profile change to all friends & random chat partner via server
+          socket.emit('profile:update', { profile: publicProf });
+        }
       }
     } catch (err) {
       console.warn('Network updateProfile sync error, local state retained:', err);

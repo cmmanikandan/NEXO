@@ -4,6 +4,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { Users, UserPlus, Check, X } from 'lucide-react';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useProfileCache } from '../store/useProfileCache';
 import { Friendship } from '@shared/types';
 import { formatLastSeen } from '../lib/utils';
 import { nexoToast } from '../lib/toast';
@@ -28,6 +29,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
   } | null>(null);
 
   const currentUser = useAuthStore((state) => state.user);
+  const profileCache = useProfileCache((state) => state.profiles);
   const {
     friends,
     requests,
@@ -158,6 +160,8 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
             />
           ) : (
             friends.map((f) => {
+              // Resolve latest profile from cache; fall back to frozen snapshot
+              const liveProfile = profileCache[f.friendId] || f.friend;
               const presence = friendPresenceMap[f.friendId];
               const isOnline = presence?.isOnline ?? (f.isOnline ?? false);
               const lastSeenText = isOnline
@@ -172,7 +176,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                 >
                   <div className="flex items-center gap-3.5 flex-1 min-w-0">
                     <div className="relative w-12 h-12 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shrink-0">
-                      {renderAvatar(f.friend.avatarUrl, 'w-full h-full')}
+                      {renderAvatar(liveProfile.avatarUrl, 'w-full h-full')}
                       <span
                         className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-[#18121C] ${
                           isOnline ? 'bg-[#20C997]' : 'bg-gray-400'
@@ -181,7 +185,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                     </div>
                     <div className="truncate pr-2">
                       <h3 className="text-sm font-bold text-[#17131A] dark:text-white truncate">
-                        {f.friend.displayName}
+                        {liveProfile.displayName}
                       </h3>
                       <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] flex items-center gap-1">
                         <span className={isOnline ? 'text-[#20C997] font-medium' : ''}>
@@ -211,18 +215,21 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
               description="Friend requests will appear here."
             />
           ) : (
-            requests.map((req) => (
+            requests.map((req) => {
+              // Resolve sender's latest profile from cache
+              const liveSender = (req.senderId && profileCache[req.senderId]) || req.sender;
+              return (
               <div
                 key={req.id}
                 className="flex items-center justify-between p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800">
-                    {renderAvatar(req.sender?.avatarUrl || 'avatar-1', 'w-full h-full')}
+                    {renderAvatar(liveSender?.avatarUrl || 'avatar-1', 'w-full h-full')}
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-[#17131A] dark:text-white">
-                      {req.sender?.displayName || 'Anonymous Stranger'}
+                      {liveSender?.displayName || 'Anonymous Stranger'}
                     </h3>
                     <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">
                       Wants to connect
@@ -232,7 +239,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleAccept(req.id, req.sender?.displayName)}
+                    onClick={() => handleAccept(req.id, liveSender?.displayName)}
                     className="p-2.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors shadow-sm active:scale-95"
                     title="Accept"
                   >
@@ -247,7 +254,8 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                   </button>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       )}

@@ -13,6 +13,7 @@ import { socket } from '../lib/socket';
 import { firestoreService, getConversationId } from '../lib/firestoreService';
 import { watchPresence } from '../lib/firebase';
 import { useAuthStore } from './useAuthStore';
+import { useProfileCache } from './useProfileCache';
 
 interface FriendPresenceInfo {
   isOnline: boolean;
@@ -64,6 +65,8 @@ interface FriendsState {
   handleNewNotification: (notif: NexoNotification) => void;
   handleMessagesRead: (conversationId: string, readBy: string) => void;
   handleReaction: (conversationId: string, messageId: string, userId: string, emoji: string) => void;
+  /** Handle realtime profile update — refresh friend name/avatar everywhere */
+  handleProfileUpdated: (userId: string, profile: PublicProfile) => void;
 }
 
 export const useFriendsStore = create<FriendsState>((set, get) => ({
@@ -142,6 +145,8 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       set({ isLoadingFriends: true });
       const res = await api.getFriends();
+      // Seed profile cache with all friend profiles
+      useProfileCache.getState().upsertProfiles(res.friends.map((f) => f.friend).filter(Boolean) as PublicProfile[]);
       set((state) => {
         const map = new Map<string, Friendship>();
         res.friends.forEach((f) => map.set(f.friendId, f));
@@ -156,6 +161,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
   fetchRequests: async () => {
     try {
       const res = await api.getFriendRequests();
+      // Seed profile cache with sender profiles
+      useProfileCache.getState().upsertProfiles(
+        res.requests.map((r) => r.sender).filter(Boolean) as PublicProfile[]
+      );
       set((state) => {
         const map = new Map<string, FriendRequest>();
         res.requests.forEach((r) => map.set(r.id, r));
@@ -293,6 +302,10 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     try {
       set({ isLoadingChats: true });
       const res = await api.getConversations();
+      // Seed profile cache with conversation partner profiles
+      useProfileCache.getState().upsertProfiles(
+        res.conversations.map((c) => c.friend).filter(Boolean) as PublicProfile[]
+      );
       set({ conversations: res.conversations, isLoadingChats: false });
     } catch (err) {
       console.warn('Error fetching conversations:', err);
@@ -505,6 +518,44 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
           ...state.activeMessages,
           [conversationId]: updated,
         },
+      };
+    });
+  },
+
+  /**
+   * Handle realtime profile update from socket.
+   * Updates the profile cache (which auto-refreshes all subscribed UI),
+   * AND updates the frozen friend/conversation snapshot so list items
+   * also reflect the new name without a full refetch.
+   */
+  handleProfileUpdated: (userId: string, profile: PublicProfile) => {
+    // 1. Update the centralized cache — this triggers re-renders in all components using useProfile()
+    useProfileCache.getState().upsertProfile(profile);
+
+    // 2. Also update the frozen friend snapshot so list re-renders
+    set((state) => {
+      const updatedFriends = state.friends.map((f) =>
+        f.friendId === userId
+          ? { ...f, friend: profile }
+          : f
+      );
+
+      const updatedConversations = state.conversations.map((c) =>
+        c.friend.id === userId
+          ? { ...c, friend: profile }
+          : c
+      );
+
+      const updatedRequests = state.requests.map((r) =>
+        r.senderId === userId && r.sender
+          ? { ...r, sender: profile }
+          : r
+      );
+
+      return {
+        friends: updatedFriends,
+        conversations: updatedConversations,
+        requests: updatedRequests,
       };
     });
   },

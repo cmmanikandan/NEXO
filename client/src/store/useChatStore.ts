@@ -28,6 +28,8 @@ interface ChatState {
   handlePartnerTyping: (data: { senderId: string; isTyping: boolean }) => void;
   handlePartnerLeft: (reason: 'next' | 'disconnected' | 'left') => void;
   handleReaction: (data: { messageId: string; userId: string; emoji: string }) => void;
+  /** Live update partner's display_name / avatar if they rename mid-session */
+  updatePartnerProfile: (profile: PublicProfile) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -181,5 +183,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
           : m
       ),
     }));
+  },
+
+  updatePartnerProfile: (profile: PublicProfile) => {
+    set((state) => {
+      if (!state.partner || state.partner.id !== profile.id) return state;
+      return { partner: { ...state.partner, ...profile } };
+    });
   },
 }));

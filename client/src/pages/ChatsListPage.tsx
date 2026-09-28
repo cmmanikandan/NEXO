@@ -5,6 +5,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { MessageSquare, Search, Clock, Sparkles } from 'lucide-react';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useProfileCache } from '../store/useProfileCache';
 import { formatTime } from '../lib/utils';
 
 interface ChatsListPageProps {
@@ -30,6 +31,7 @@ export const ChatsListPage: React.FC<ChatsListPageProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const currentUser = useAuthStore((state) => state.user);
+  const profileCache = useProfileCache((state) => state.profiles);
   const {
     conversations,
     friends,
@@ -66,6 +68,8 @@ export const ChatsListPage: React.FC<ChatsListPageProps> = ({
 
     // First: populate from all accepted friends
     friends.forEach((f) => {
+      // Resolve latest profile from cache so renames are reflected immediately
+      const liveProfile = profileCache[f.friendId] || f.friend;
       const presence = friendPresenceMap[f.friendId];
       const isOnline = presence?.isOnline ?? (f.isOnline ?? false);
       const lastSeen = presence?.lastSeen;
@@ -76,7 +80,7 @@ export const ChatsListPage: React.FC<ChatsListPageProps> = ({
 
       map.set(f.friendId, {
         friendId: f.friendId,
-        friend: f.friend,
+        friend: liveProfile,
         friendship: f,
         lastMessage: f.lastMessage,
         unreadCount: f.unreadCount || 0,

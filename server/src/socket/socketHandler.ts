@@ -654,6 +654,39 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       });
     });
 
+    // Profile Update Broadcast — when user saves new display_name / avatar / bio
+    socket.on('profile:update', async ({ profile }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData || userData.userId !== profile.id) return;
+
+      // 1. Update in-memory profile so future matchmaking sends fresh data
+      socketUserMap.set(socket.id, { userId: userData.userId, profile });
+      matchmaker.setUserOnline(userData.userId, socket.id, profile);
+
+      // 2. Broadcast to all connected friends
+      try {
+        const friendships = await db.getFriendships(userData.userId);
+        for (const f of friendships) {
+          const friendSocketId = userSocketMap.get(f.friendId);
+          if (friendSocketId) {
+            io.to(friendSocketId).emit('profile:updated', { userId: userData.userId, profile });
+          }
+        }
+      } catch (e) {
+        console.warn('profile:update friends broadcast error:', e);
+      }
+
+      // 3. Also broadcast to current random chat partner (if any)
+      const roomData = matchmaker.getRoomByUserId(userData.userId);
+      if (roomData) {
+        const partner = roomData.room.userA.userId === userData.userId ? roomData.room.userB : roomData.room.userA;
+        const partnerSocketId = userSocketMap.get(partner.userId) || partner.socketId;
+        if (partnerSocketId) {
+          io.to(partnerSocketId).emit('profile:updated', { userId: userData.userId, profile });
+        }
+      }
+    });
+
     // 15. User Block
     socket.on('user:block', async ({ targetUserId, currentRoomId }) => {
       const userData = socketUserMap.get(socket.id);

@@ -176,6 +176,9 @@ export interface ServerToClientEvents {
   'friend:onlineStatus': (data: { userId: string; isOnline: boolean; lastSeen?: number }) => void;
   'friend:removed': (data: { friendId: string }) => void;
 
+  // Profile sync
+  'profile:updated': (data: { userId: string; profile: PublicProfile }) => void;
+
   // Friend Requests
   'friend:requestReceived': (request: FriendRequest) => void;
   'friend:requestAccepted': (data: { friendship: Friendship; partner: PublicProfile }) => void;
@@ -216,6 +219,9 @@ export interface ClientToServerEvents {
   // Friend Requests (in-chat or outside)
   'friend:sendRequest': (data: { targetUserId: string }) => void;
   'friend:respondRequest': (data: { requestId: string; accept: boolean }) => void;
+
+  // Profile update broadcast
+  'profile:update': (data: { profile: PublicProfile }) => void;
 
   // Blocking / Reporting real-time trigger
   'user:block': (data: { targetUserId: string; currentRoomId?: string }) => void;

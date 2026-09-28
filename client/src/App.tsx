@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuthStore } from './store/useAuthStore';
 import { useChatStore } from './store/useChatStore';
 import { useFriendsStore } from './store/useFriendsStore';
+import { useProfileCache } from './store/useProfileCache';
 import { socket } from './lib/socket';
 import { Friendship } from '@shared/types';
 import { sendPushNotification, requestNotificationPermission } from './lib/notifications';
@@ -11,6 +12,7 @@ import { nexoToast } from './store/useToastStore';
 // Layout
 import { DesktopSidebar, TabType } from './components/layout/DesktopSidebar';
 import { TopMobileHeader } from './components/layout/TopMobileHeader';
+import { BottomNav } from './components/layout/BottomNav';
 
 // Pages
 import { SplashScreen } from './pages/SplashScreen';
@@ -77,6 +79,7 @@ export const App: React.FC = () => {
     handleNewRequest,
     handleRequestAccepted,
     handleNewNotification,
+    handleProfileUpdated,
     subscribeToFriends,
     subscribeToRequests,
     watchFriendPresence,
@@ -227,7 +230,9 @@ export const App: React.FC = () => {
       const currentActive = activeFriendship;
       if (view !== 'friend_chat' || currentActive?.friendId !== msg.senderId) {
         const senderFriend = useFriendsStore.getState().friends.find((f) => f.friendId === msg.senderId);
-        const senderName = senderFriend?.friend?.displayName || 'Friend';
+        // Resolve display name from profile cache first, fall back to friendship snapshot
+        const cachedProfile = useProfileCache.getState().profiles[msg.senderId];
+        const senderName = cachedProfile?.displayName || senderFriend?.friend?.displayName || 'Friend';
         nexoToast.message(senderName, msg.content, () => {
           if (senderFriend) {
             handleOpenFriendChat(senderFriend);
@@ -270,6 +275,20 @@ export const App: React.FC = () => {
       });
     });
 
+    socket.on('profile:updated', ({ userId, profile }) => {
+      // Update the centralized cache and all friend/conversation snapshots
+      handleProfileUpdated(userId, profile);
+
+      // Also update the random chat partner if this user is currently matched with them
+      const chatState = useChatStore.getState();
+      if (chatState.partner?.id === userId) {
+        chatState.updatePartnerProfile(profile);
+      }
+
+      // Also update the profile cache (redundant but safe)
+      useProfileCache.getState().upsertProfile(profile);
+    });
+
     socket.on('friend:messagesRead', ({ conversationId, readBy }) => {
       useFriendsStore.getState().handleMessagesRead(conversationId, readBy);
     });
@@ -305,6 +324,7 @@ export const App: React.FC = () => {
       socket.off('friend:messagesRead');
       socket.off('friend:reaction');
       socket.off('notification:new');
+      socket.off('profile:updated');
     };
 
   }, [
@@ -317,6 +337,7 @@ export const App: React.FC = () => {
     handleNewRequest,
     handleRequestAccepted,
     handleNewNotification,
+    handleProfileUpdated,
   ]);
 
   // Handle splash loaded - Check onboarding and profile wizard
@@ -477,6 +498,20 @@ export const App: React.FC = () => {
             onOpenProfile={() => navigateTab('profile')}
           />
         );
+      case 'friends':
+        return (
+          <FriendsPage
+            onOpenFriendChat={handleOpenFriendChat}
+            onStartRandomChat={handleStartMatching}
+          />
+        );
+      case 'chats':
+        return (
+          <ChatsListPage
+            onOpenConversation={handleOpenFriendChat}
+            onStartRandomChat={handleStartMatching}
+          />
+        );
       case 'profile':
         return (
           <ProfilePage
@@ -497,7 +532,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-[#FAF8FC] dark:bg-[#0F0B12] text-[#110D16] dark:text-[#F8F6FA] transition-colors">
-      {/* Mobile Top Header (No bottom nav) */}
+      {/* Mobile Top Header */}
       <TopMobileHeader
         currentTab={currentTab}
         onTabChange={(tab) => navigateTab(tab)}
@@ -515,6 +550,12 @@ export const App: React.FC = () => {
       <main className="flex-1 min-w-0 max-w-4xl mx-auto overflow-y-auto w-full">
         {renderTabContent()}
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNav
+        currentTab={currentTab}
+        onTabChange={(tab) => navigateTab(tab)}
+      />
 
       {/* Global NEXO Floating Notification / Toast Container */}
       <NexoToastContainer position="global" />

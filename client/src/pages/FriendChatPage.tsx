@@ -8,6 +8,7 @@ import { NexoToastContainer } from '../components/common/NexoToastContainer';
 import { ReportModal } from '../components/modals/ReportModal';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useProfile } from '../store/useProfileCache';
 import { useVisualViewport } from '../hooks/useVisualViewport';
 import { ArrowLeft, MoreVertical, Clock, Trash2, Ban, Flag } from 'lucide-react';
 import { nexoToast } from '../lib/toast';
@@ -36,6 +37,11 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
     markMessagesAsRead,
     sendReaction,
   } = useFriendsStore();
+
+  // Use live profile from cache — auto-updates when friend renames
+  const liveProfile = useProfile(friendship.friendId, friendship.friend);
+  const friendName = liveProfile?.displayName ?? friendship.friend.displayName;
+  const friendAvatar = liveProfile?.avatarUrl ?? friendship.friend.avatarUrl;
 
   const [isTyping, setIsTyping] = useState(false);
   const [replyingTo, setReplyingTo] = useState<MessageReply | null>(null);
@@ -133,7 +139,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
           </button>
 
           <div className="relative w-10 h-10 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shadow-sm">
-            {renderAvatar(friendship.friend.avatarUrl, 'w-full h-full')}
+            {renderAvatar(friendAvatar, 'w-full h-full')}
             <span
               className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#18121C] ${
                 isOnline ? 'bg-[#20C997]' : 'bg-gray-400'
@@ -143,7 +149,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
 
           <div>
             <h2 className="text-sm font-bold text-[#17131A] dark:text-white">
-              {friendship.friend.displayName}
+              {friendName}
             </h2>
             <p className={`text-[11px] font-medium flex items-center gap-1 ${
               isOnline ? 'text-[#20C997]' : 'text-gray-400 dark:text-gray-500'
@@ -222,8 +228,8 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
           ref={messageScrollRef}
           messages={messages}
           currentUserId={currentUserId}
-          partnerAvatar={friendship.friend.avatarUrl}
-          partnerName={friendship.friend.displayName}
+          partnerAvatar={friendAvatar}
+          partnerName={friendName}
           isEphemeral={false}
           onReply={setReplyingTo}
           onDeleteMessage={handleDeleteMessage}
@@ -242,7 +248,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
         <ChatInput
           onSendMessage={handleSend}
           onFocus={() => messageScrollRef.current?.scrollToBottom('instant')}
-          placeholder={`Message ${friendship.friend.displayName}...`}
+          placeholder={`Message ${friendName}...`}
           replyingTo={replyingTo}
           onCancelReply={() => setReplyingTo(null)}
           isKeyboardOpen={viewport.isKeyboardOpen}
@@ -258,8 +264,8 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
             </h4>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
               {confirmModal === 'remove'
-                ? `Remove ${friendship.friend.displayName} from your permanent friends list?`
-                : `Block ${friendship.friend.displayName}? They will no longer be able to message you.`}
+                ? `Remove ${friendName} from your permanent friends list?`
+                : `Block ${friendName}? They will no longer be able to message you.`}
             </p>
             <div className="flex items-center justify-end gap-2">
               <button
@@ -284,7 +290,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
         <ReportModal
           isOpen={showReportModal}
           targetUserId={friendship.friendId}
-          targetUserName={friendship.friend.displayName}
+          targetUserName={friendName}
           onClose={() => {
             setShowReportModal(false);
             setReportedMessage(null);
