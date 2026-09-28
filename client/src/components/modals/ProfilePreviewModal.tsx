@@ -7,7 +7,7 @@ interface ProfilePreviewModalProps {
   isOpen: boolean;
   profile: PublicProfile | null;
   onClose: () => void;
-  onAddFriend: () => void;
+  onAddFriend?: () => void;
   onReport: () => void;
   onBlock: () => void;
   isFriend?: boolean;
@@ -89,7 +89,7 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
 
         {/* Action Buttons */}
         <div className="space-y-2.5">
-          {!isFriend && (
+          {onAddFriend && !isFriend && (
             <button
               onClick={onAddFriend}
               disabled={isRequestSent}

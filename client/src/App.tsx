@@ -388,7 +388,6 @@ export const App: React.FC = () => {
           setCurrentTab('home');
           window.history.replaceState({ tab: 'home', view: 'main' }, '');
         }}
-        onOpenFriendChat={handleOpenFriendChat}
       />
     );
   }
@@ -435,8 +434,6 @@ export const App: React.FC = () => {
     return renderFullPage(
       <NotificationsPage
         onBack={goBack}
-        onOpenFriends={() => navigateTab('friends')}
-        onOpenChats={() => navigateTab('chats')}
       />
     );
   }
@@ -470,30 +467,14 @@ export const App: React.FC = () => {
     return renderFullPage(<HelpSupportPage onBack={goBack} />);
   }
 
-  // Render tab content inside clean App Shell (without down nav)
+  // Render tab content inside clean App Shell (Home & Profile)
   const renderTabContent = () => {
     switch (currentTab) {
       case 'home':
         return (
           <HomePage
             onStartMatching={handleStartMatching}
-            onOpenFriends={() => navigateTab('friends')}
-            onOpenChats={() => navigateTab('chats')}
             onOpenProfile={() => navigateTab('profile')}
-          />
-        );
-      case 'friends':
-        return (
-          <FriendsPage
-            onOpenFriendChat={handleOpenFriendChat}
-            onStartRandomChat={handleStartMatching}
-          />
-        );
-      case 'chats':
-        return (
-          <ChatsListPage
-            onOpenConversation={handleOpenFriendChat}
-            onStartRandomChat={handleStartMatching}
           />
         );
       case 'profile':
@@ -505,7 +486,12 @@ export const App: React.FC = () => {
           />
         );
       default:
-        return null;
+        return (
+          <HomePage
+            onStartMatching={handleStartMatching}
+            onOpenProfile={() => navigateTab('profile')}
+          />
+        );
     }
   };
 

@@ -8,8 +8,8 @@ import { requestNotificationPermission, getNotificationPermission, isNotificatio
 
 interface NotificationsPageProps {
   onBack: () => void;
-  onOpenFriends: () => void;
-  onOpenChats: () => void;
+  onOpenFriends?: () => void;
+  onOpenChats?: () => void;
 }
 
 export const NotificationsPage: React.FC<NotificationsPageProps> = ({
@@ -49,9 +49,9 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
 
   const handleNotificationClick = (notif: NexoNotification) => {
     markNotificationRead(notif.id);
-    if (notif.type === 'friend_request' || notif.type === 'friend_accepted') {
+    if ((notif.type === 'friend_request' || notif.type === 'friend_accepted') && onOpenFriends) {
       onOpenFriends();
-    } else if (notif.type === 'friend_message') {
+    } else if (notif.type === 'friend_message' && onOpenChats) {
       onOpenChats();
     }
   };

@@ -1,14 +1,14 @@
 import React from 'react';
 import { OnlineBadge } from '../components/common/OnlineBadge';
 import { AVATAR_OPTIONS, renderAvatar } from '../lib/avatars';
-import { Users, Sparkles, Shield, MessageSquare, UserCheck } from 'lucide-react';
+import { Sparkles, Shield, UserCheck } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface HomePageProps {
   onStartMatching: () => void;
-  onOpenFriends: () => void;
-  onOpenChats: () => void;
-  onOpenProfile: () => void;
+  onOpenFriends?: () => void;
+  onOpenChats?: () => void;
+  onOpenProfile?: () => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -70,8 +70,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           </p>
         </div>
 
-        {/* Primary and Secondary CTA Buttons */}
-        <div className="w-full max-w-sm space-y-3 pt-1">
+        {/* Primary CTA Button */}
+        <div className="w-full max-w-sm pt-2">
           <button
             type="button"
             id="start-random-chat-btn"
@@ -81,24 +81,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             <Sparkles className="w-5 h-5 text-yellow-300 transition-transform group-hover:rotate-12" />
             <span>START RANDOM CHAT</span>
           </button>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              onClick={onOpenFriends}
-              className="py-3.5 px-4 rounded-nexo-btn font-bold text-xs sm:text-sm bg-white dark:bg-[#18121C] border border-purple-200/80 dark:border-purple-900/60 text-[#17131A] dark:text-white hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors flex items-center justify-center gap-2 btn-press shadow-sm"
-            >
-              <Users className="w-4 h-4 text-[#8B3FA3] dark:text-[#C084FC]" />
-              <span>My Friends</span>
-            </button>
-
-            <button
-              onClick={onOpenChats}
-              className="py-3.5 px-4 rounded-nexo-btn font-bold text-xs sm:text-sm bg-white dark:bg-[#18121C] border border-purple-200/80 dark:border-purple-900/60 text-[#17131A] dark:text-white hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors flex items-center justify-center gap-2 btn-press shadow-sm"
-            >
-              <MessageSquare className="w-4 h-4 text-[#20C997]" />
-              <span>Chats</span>
-            </button>
-          </div>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Users, MessageSquare, User, Bell, Moon, Sun } from 'lucide-react';
+import { Home, User, Bell, Moon, Sun } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { NexoLogo } from '../common/NexoLogo';
 import { renderAvatar } from '../../lib/avatars';
@@ -28,11 +28,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   const totalUnreadChats = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
   const unreadNotifs = notifications.filter((n) => !n.isRead).length;
 
-  const navItems = [
-    { id: 'home' as TabType, label: 'Home', icon: Home },
-    { id: 'friends' as TabType, label: 'Friends', icon: Users, badge: requests.length },
-    { id: 'chats' as TabType, label: 'Chats', icon: MessageSquare, badge: totalUnreadChats },
-    { id: 'profile' as TabType, label: 'Profile', icon: User },
+  const navItems: { id: TabType; label: string; icon: any; badge?: number }[] = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'profile', label: 'Profile', icon: User },
   ];
 
   return (

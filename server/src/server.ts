@@ -1,3 +1,10 @@
+import dns from 'dns';
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch (e) {
+  // ignore
+}
+
 import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';

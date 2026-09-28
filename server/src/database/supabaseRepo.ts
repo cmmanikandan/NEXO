@@ -1,3 +1,10 @@
+import dns from 'dns';
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch (e) {
+  // ignore
+}
+
 import { Pool } from 'pg';
 import {
   UserProfile,
@@ -13,9 +20,44 @@ import {
 } from '@shared/types';
 import { v4 as uuidv4 } from 'uuid';
 
+/**
+ * Resolves Supabase connection strings to IPv4 pooler format if needed.
+ * Render and many cloud hosts do not support IPv6 outbound.
+ * Direct connections to db.<ref>.supabase.co resolve only to IPv6 AAAA records,
+ * which triggers connect ENETUNREACH in Node.js.
+ * The Supabase pooler (aws-0-<region>.pooler.supabase.com) provides IPv4 connectivity.
+ */
+function resolveSupabaseConnectionString(urlStr?: string): string | undefined {
+  if (!urlStr) return undefined;
+  try {
+    const u = new URL(urlStr);
+    const match = u.hostname.match(/^db\.([a-z0-9]+)\.supabase\.co$/);
+    if (match) {
+      const ref = match[1];
+      const region = process.env.SUPABASE_REGION || 'ap-south-1';
+      u.hostname = `aws-0-${region}.pooler.supabase.com`;
+      if (!u.username.includes('.')) {
+        u.username = `${u.username}.${ref}`;
+      }
+      u.port = '6543'; // Transaction pooler port for IPv4
+      console.log(`🔌 Converted direct Supabase IPv6 host to IPv4 Pooler: ${u.hostname}:${u.port}`);
+    }
+    return u.toString();
+  } catch {
+    return urlStr;
+  }
+}
+
+const connectionString = resolveSupabaseConnectionString(process.env.DATABASE_URL);
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  connectionString,
+  ssl: { rejectUnauthorized: false },
+  connectionTimeoutMillis: 7000,
+});
+
+pool.on('error', (err) => {
+  console.error('Unexpected pg-pool error:', err.message);
 });
 
 export class SupabaseRepo {

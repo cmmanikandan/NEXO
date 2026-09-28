@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import * as admin from 'firebase-admin';
 import { config } from '../config';
 import { db } from '../database/db';
+import { memoryDb } from '../database/memoryDb';
 import { UserProfile } from '@shared/types';
 
 export interface AuthRequest extends Request {
@@ -60,8 +61,19 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 
     req.firebaseUid = firebaseUid;
 
-    // Retrieve or create NEXO user profile in Supabase
-    const profile = await db.createOrGetUser(firebaseUid);
+    // Retrieve or create NEXO user profile in Supabase (with fallback)
+    let profile: UserProfile | null = null;
+    try {
+      profile = await db.createOrGetUser(firebaseUid);
+    } catch (dbErr) {
+      console.warn('⚠️ db.createOrGetUser failed, using memoryDb fallback:', dbErr);
+      profile = await memoryDb.createOrGetUser(firebaseUid);
+    }
+
+    if (!profile) {
+      profile = await memoryDb.createOrGetUser(firebaseUid);
+    }
+
     req.user = profile;
 
     next();
