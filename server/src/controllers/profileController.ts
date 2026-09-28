@@ -34,11 +34,21 @@ export async function updateMyProfile(req: AuthRequest, res: Response) {
     return res.status(401).json({ error: 'User not authenticated' });
   }
 
+  // Security check (Requirement 4): Never trust client-provided user IDs.
+  // The backend strictly obtains user identity from the authenticated session.
+  if (req.body.user_id && req.body.user_id !== req.user.id) {
+    return res.status(403).json({ error: 'Forbidden: Cannot update profile for another user' });
+  }
+  if (req.body.id && req.body.id !== req.user.id) {
+    return res.status(403).json({ error: 'Forbidden: Cannot update profile for another user' });
+  }
+
   const parseResult = updateProfileSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({ error: 'Validation error', details: parseResult.error.format() });
   }
 
+  // Authenticated user ID is the ONLY identifier updated
   const updated = await db.updateProfile(req.user.id, parseResult.data);
   if (!updated) {
     return res.status(404).json({ error: 'Profile not found' });

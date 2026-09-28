@@ -12,7 +12,6 @@ import { nexoToast } from './store/useToastStore';
 // Layout
 import { DesktopSidebar, TabType } from './components/layout/DesktopSidebar';
 import { TopMobileHeader } from './components/layout/TopMobileHeader';
-import { BottomNav } from './components/layout/BottomNav';
 
 // Pages
 import { SplashScreen } from './pages/SplashScreen';
@@ -550,12 +549,6 @@ export const App: React.FC = () => {
       <main className="flex-1 min-w-0 max-w-4xl mx-auto overflow-y-auto w-full">
         {renderTabContent()}
       </main>
-
-      {/* Mobile Bottom Navigation */}
-      <BottomNav
-        currentTab={currentTab}
-        onTabChange={(tab) => navigateTab(tab)}
-      />
 
       {/* Global NEXO Floating Notification / Toast Container */}
       <NexoToastContainer position="global" />

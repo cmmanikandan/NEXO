@@ -21,6 +21,7 @@ import { socket } from '../lib/socket';
 import { PublicProfile, MessageReply } from '@shared/types';
 import { NexoToastContainer } from '../components/common/NexoToastContainer';
 import { nexoToast } from '../store/useToastStore';
+import { useProfile } from '../store/useProfileCache';
 
 interface RandomChatPageProps {
   onReturnHome: () => void;
@@ -41,6 +42,10 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
     cancelMatching,
     leaveChat,
   } = useChatStore();
+
+  // Resolve live partner profile from centralized cache
+  const cachedPartner = useProfile(partner?.id || '', partner || undefined);
+  const livePartner = cachedPartner || partner;
 
   // Visual viewport state — tracks visible height, top offset, and keyboard state
   const viewport = useVisualViewport();
@@ -178,13 +183,13 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
             className="flex items-center gap-2.5 cursor-pointer group"
           >
             <div className="relative w-10 h-10 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shadow-sm transition-transform group-hover:scale-105">
-              {renderAvatar(partner.avatarUrl, 'w-full h-full')}
+              {renderAvatar(livePartner?.avatarUrl || 'avatar-1', 'w-full h-full')}
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#20C997] border-2 border-white dark:border-[#18121C]" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <h2 className="text-sm font-bold text-[#17131A] dark:text-white group-hover:text-[#8B3FA3] transition-colors">
-                  {partner.displayName}
+                  {livePartner?.displayName || 'Anonymous Stranger'}
                 </h2>
               </div>
               <p className="text-[11px] text-[#20C997] font-medium flex items-center gap-1">
@@ -279,7 +284,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
       {/* Modals & Sheets */}
       <ProfilePreviewModal
         isOpen={showProfilePreview}
-        profile={partner}
+        profile={livePartner}
         onClose={() => setShowProfilePreview(false)}
         onReport={() => {
           setShowProfilePreview(false);

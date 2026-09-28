@@ -12,6 +12,30 @@ import { v4 as uuidv4 } from 'uuid';
 const userSocketMap = new Map<string, string>();
 const socketUserMap = new Map<string, { userId: string; profile: PublicProfile }>();
 
+/**
+ * Resolves the latest public profile for a user ID from the database/memoryDb.
+ * Ensures the match partner always receives the true, up-to-date profile.
+ */
+async function resolvePublicProfile(userId: string, fallback?: PublicProfile): Promise<PublicProfile> {
+  try {
+    const dbProfile = await db.getPublicProfile(userId);
+    if (dbProfile) return dbProfile;
+  } catch (err) {
+    // fallback
+  }
+  const socketEntry = socketUserMap.get(userSocketMap.get(userId) || '');
+  if (socketEntry?.profile) return socketEntry.profile;
+  if (fallback) return fallback;
+  return {
+    id: userId,
+    anonymousNumber: 1000,
+    displayName: 'Anonymous Stranger',
+    avatarUrl: 'M1',
+    bio: '',
+    interests: [],
+  };
+}
+
 export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToClientEvents>) {
   const getAccurateOnlineCount = () => {
     const clientsCount = io.engine?.clientsCount || io.sockets.sockets.size || 0;
@@ -81,14 +105,20 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           partnerSocket.join(roomId);
         }
 
+        // Resolve each partner's latest profile strictly by userId
+        const [profileA, profileB] = await Promise.all([
+          resolvePublicProfile(userA.userId, userA.profile),
+          resolvePublicProfile(userB.userId, userB.profile),
+        ]);
+
         io.to(userA.socketId).emit('match:found', {
           roomId,
-          partner: userB.profile,
+          partner: profileB,
         });
 
         io.to(userB.socketId).emit('match:found', {
           roomId,
-          partner: userA.profile,
+          partner: profileA,
         });
       }
     });
@@ -184,7 +214,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 6. Temporary Random Chat - NEXT PERSON
-    socket.on('chat:next', ({ roomId }) => {
+    socket.on('chat:next', async ({ roomId }) => {
       let userData = socketUserMap.get(socket.id);
       if (!userData) {
         // Fallback user identification
@@ -249,8 +279,12 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           const pSocketB = io.sockets.sockets.get(pB.socketId);
           if (pSocketA) pSocketA.join(pRoomId);
           if (pSocketB) pSocketB.join(pRoomId);
-          io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
-          io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
+          const [profA, profB] = await Promise.all([
+            resolvePublicProfile(pA.userId, pA.profile),
+            resolvePublicProfile(pB.userId, pB.profile),
+          ]);
+          io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: profB });
+          io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: profA });
         }
       }
 
@@ -269,13 +303,17 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         const sB = io.sockets.sockets.get(userB.socketId);
         if (sA) sA.join(newRoomId);
         if (sB) sB.join(newRoomId);
-        io.to(userA.socketId).emit('match:found', { roomId: newRoomId, partner: userB.profile });
-        io.to(userB.socketId).emit('match:found', { roomId: newRoomId, partner: userA.profile });
+        const [profA, profB] = await Promise.all([
+          resolvePublicProfile(userA.userId, userA.profile),
+          resolvePublicProfile(userB.userId, userB.profile),
+        ]);
+        io.to(userA.socketId).emit('match:found', { roomId: newRoomId, partner: profB });
+        io.to(userB.socketId).emit('match:found', { roomId: newRoomId, partner: profA });
       }
     });
 
     // 7. Temporary Random Chat - LEAVE CHAT
-    socket.on('chat:leave', ({ roomId }) => {
+    socket.on('chat:leave', async ({ roomId }) => {
       const userData = socketUserMap.get(socket.id);
       const activeRoom = (roomId ? matchmaker.getRoom(roomId) : null) || (userData ? matchmaker.getRoomByUserId(userData.userId)?.room : null);
       const targetRoomId = roomId || (userData ? matchmaker.getRoomByUserId(userData.userId)?.roomId : null);
@@ -315,8 +353,12 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           const pSocketB = io.sockets.sockets.get(pB.socketId);
           if (pSocketA) pSocketA.join(pRoomId);
           if (pSocketB) pSocketB.join(pRoomId);
-          io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
-          io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
+          const [profA, profB] = await Promise.all([
+            resolvePublicProfile(pA.userId, pA.profile),
+            resolvePublicProfile(pB.userId, pB.profile),
+          ]);
+          io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: profB });
+          io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: profA });
         }
       }
 
@@ -343,8 +385,9 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         }
       }
 
+      const freshSenderProfile = await resolvePublicProfile(userData.userId, userData.profile);
       socket.to(roomId).emit('chat:friendRequest', {
-        sender: userData.profile,
+        sender: freshSenderProfile,
         requestId,
       });
     });
@@ -374,20 +417,27 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
         }
       }
 
+      const freshResponderProfile = await resolvePublicProfile(userData.userId, userData.profile);
+
       // Broadcast response to both users in the room
       io.to(roomId).emit('chat:friendResponse', {
         accepted: accept,
-        responderName: userData.profile.displayName,
+        responderName: freshResponderProfile.displayName,
       });
 
       // If accepted, also send friend:requestAccepted to BOTH users so their friends lists update instantly
       if (accept && partner) {
         try {
+          const [acceptorPartnerProfile, senderPartnerProfile] = await Promise.all([
+            resolvePublicProfile(partner.userId, partner.profile),
+            resolvePublicProfile(userData.userId, userData.profile),
+          ]);
+
           // Friendship for the acceptor (current user)
           const acceptorFriends = await db.getFriendships(userData.userId);
           const acceptorFriendship = acceptorFriends.find(f => f.friendId === partner.userId);
           if (acceptorFriendship) {
-            io.to(socket.id).emit('friend:requestAccepted', { friendship: acceptorFriendship, partner: partner.profile });
+            io.to(socket.id).emit('friend:requestAccepted', { friendship: acceptorFriendship, partner: acceptorPartnerProfile });
           }
 
           // Friendship for the sender (partner)
@@ -395,7 +445,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
           const senderFriendship = senderFriends.find(f => f.friendId === userData.userId);
           const partnerSocketId = userSocketMap.get(partner.userId);
           if (senderFriendship && partnerSocketId) {
-            io.to(partnerSocketId).emit('friend:requestAccepted', { friendship: senderFriendship, partner: userData.profile });
+            io.to(partnerSocketId).emit('friend:requestAccepted', { friendship: senderFriendship, partner: senderPartnerProfile });
           }
         } catch (e) {
           console.warn('Could not emit friend:requestAccepted after in-chat accept:', e);
@@ -702,7 +752,7 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
     });
 
     // 12. Disconnect Handler
-    socket.on('disconnect', () => {
+    socket.on('disconnect', async () => {
       const userData = socketUserMap.get(socket.id);
       if (userData) {
         const { userId } = userData;
@@ -728,14 +778,20 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
               const pSocketB = io.sockets.sockets.get(pB.socketId);
               if (pSocketA) pSocketA.join(pRoomId);
               if (pSocketB) pSocketB.join(pRoomId);
-              io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: pB.profile });
-              io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: pA.profile });
+              const [profA, profB] = await Promise.all([
+                resolvePublicProfile(pA.userId, pA.profile),
+                resolvePublicProfile(pB.userId, pB.profile),
+              ]);
+              io.to(pA.socketId).emit('match:found', { roomId: pRoomId, partner: profB });
+              io.to(pB.socketId).emit('match:found', { roomId: pRoomId, partner: profA });
             }
           }
         }
 
         matchmaker.setUserOffline(userId);
-        userSocketMap.delete(userId);
+        if (userSocketMap.get(userId) === socket.id) {
+          userSocketMap.delete(userId);
+        }
         socketUserMap.delete(socket.id);
 
         socket.broadcast.emit('friend:onlineStatus', { userId, isOnline: false, lastSeen: Date.now() });

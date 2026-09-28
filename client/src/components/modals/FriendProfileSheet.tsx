@@ -2,6 +2,7 @@ import React from 'react';
 import { Friendship } from '@shared/types';
 import { renderAvatar } from '../../lib/avatars';
 import { formatLastSeen } from '../../lib/utils';
+import { useProfile } from '../../store/useProfileCache';
 import { MessageSquare, Trash2, Ban, Flag, X } from 'lucide-react';
 
 interface FriendProfileSheetProps {
@@ -27,9 +28,10 @@ export const FriendProfileSheet: React.FC<FriendProfileSheetProps> = ({
   onBlockFriend,
   onReportFriend,
 }) => {
+  const cachedFriend = useProfile(friendship?.friendId || '', friendship?.friend);
   if (!isOpen || !friendship) return null;
 
-  const { friend } = friendship;
+  const friend = cachedFriend || friendship.friend;
   const statusText = isOnline ? 'Online' : formatLastSeen(lastSeen);
 
   return (

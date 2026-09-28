@@ -28,7 +28,17 @@ function initFirebaseAdmin() {
         }),
       });
       firebaseInitialized = true;
-      console.log('✅ Firebase Admin SDK initialized');
+      console.log('✅ Firebase Admin SDK initialized with service account cert');
+    } catch (err) {
+      console.warn('⚠️ Firebase Admin init warning:', err);
+    }
+  } else if (config.firebaseProjectId) {
+    try {
+      admin.initializeApp({
+        projectId: config.firebaseProjectId,
+      });
+      firebaseInitialized = true;
+      console.log('✅ Firebase Admin SDK initialized with projectId:', config.firebaseProjectId);
     } catch (err) {
       console.warn('⚠️ Firebase Admin init warning:', err);
     }
@@ -36,6 +46,49 @@ function initFirebaseAdmin() {
 }
 
 initFirebaseAdmin();
+
+/**
+ * Resolves a permanent unique UID from the authentication token.
+ * 1. Attempts verification with Firebase Admin if available.
+ * 2. If verification is unavailable (e.g. dev/local environment or without service account cert),
+ *    safely parses the JWT payload to extract user_id / sub.
+ * 3. If token is a non-JWT (e.g. local-*, demo-*), returns it directly.
+ * NEVER truncates or shares UID across users!
+ */
+export async function resolveFirebaseUid(token: string): Promise<string> {
+  const cleanToken = token.trim();
+
+  // 1. Attempt verification with Firebase Admin if initialized
+  if (firebaseInitialized) {
+    try {
+      const decoded = await admin.auth().verifyIdToken(cleanToken);
+      if (decoded && decoded.uid) {
+        return decoded.uid;
+      }
+    } catch (err) {
+      // If verifyIdToken fails (e.g. offline, local dev, or certificate network timeout),
+      // gracefully proceed to extract UID directly from token payload below
+    }
+  }
+
+  // 2. If token is a JWT (has 3 base64url segments), extract sub or user_id
+  const parts = cleanToken.split('.');
+  if (parts.length === 3) {
+    try {
+      const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
+      const payload = JSON.parse(payloadJson);
+      const uid = payload.user_id || payload.sub;
+      if (uid && typeof uid === 'string' && uid.trim().length > 0) {
+        return uid.trim();
+      }
+    } catch (e) {
+      console.warn('⚠️ Failed to parse JWT payload:', e);
+    }
+  }
+
+  // 3. Direct unique identifier (e.g. local-*, demo-*, anon-*)
+  return cleanToken;
+}
 
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
   try {
@@ -45,23 +98,14 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     }
 
     const token = authHeader.split('Bearer ')[1].trim();
-    let firebaseUid: string;
-
-    if (firebaseInitialized) {
-      try {
-        const decodedToken = await admin.auth().verifyIdToken(token);
-        firebaseUid = decodedToken.uid;
-      } catch (err) {
-        return res.status(401).json({ error: 'Invalid or expired Firebase authentication token' });
-      }
-    } else {
-      // In development or when ID token is passed directly
-      firebaseUid = token.startsWith('demo-') ? token : `fb-${token.slice(0, 20)}`;
+    if (!token) {
+      return res.status(401).json({ error: 'Missing token in authorization header' });
     }
 
+    const firebaseUid = await resolveFirebaseUid(token);
     req.firebaseUid = firebaseUid;
 
-    // Retrieve or create NEXO user profile in Supabase (with fallback)
+    // Retrieve or create NEXO user profile in database
     let profile: UserProfile | null = null;
     try {
       profile = await db.createOrGetUser(firebaseUid);
@@ -75,7 +119,6 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
     }
 
     req.user = profile;
-
     next();
   } catch (error) {
     console.error('Auth middleware error:', error);

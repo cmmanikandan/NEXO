@@ -114,7 +114,7 @@ export const ChatsListPage: React.FC<ChatsListPageProps> = ({
 
       map.set(c.friend.id, {
         friendId: c.friend.id,
-        friend: c.friend,
+        friend: profileCache[c.friend.id] || c.friend,
         friendship: friendshipObj,
         lastMessage: lastMsg,
         unreadCount: c.unreadCount || existing?.unreadCount || 0,

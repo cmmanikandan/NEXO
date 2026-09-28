@@ -100,10 +100,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       registerWithSocket(profile, token);
     } catch (err) {
       console.error('Failed to initialize NEXO auth session:', err);
-      // Graceful fallback for mock local experience
-      const cached = localStorage.getItem('nexo_cached_profile');
+      // Graceful fallback for mock local experience: ensure each browser tab/instance has a distinct identity
+      let localToken = localStorage.getItem('nexo_anon_token');
+      if (!localToken) {
+        localToken = `local-${Math.floor(1000 + Math.random() * 9000)}-${Date.now()}`;
+        localStorage.setItem('nexo_anon_token', localToken);
+      }
+      api.setToken(localToken);
+
+      const cachedKey = `nexo_cached_profile_${localToken}`;
+      const cached = localStorage.getItem(cachedKey);
       let fallbackUser: UserProfile = {
-        id: 'anon-local-' + Date.now(),
+        id: localToken,
         anonymousNumber: Math.floor(1000 + Math.random() * 9000),
         displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
         avatarUrl: 'M1',
@@ -131,7 +139,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       set({
         user: fallbackUser,
-        token: 'local-demo-token',
+        token: localToken,
         termsStatus: {
           accepted: true,
           isAccepted: true,
@@ -144,8 +152,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isInitialized: true,
       });
 
+      // Seed profile cache with fallback profile
+      useProfileCache.getState().upsertProfile({
+        id: fallbackUser.id,
+        anonymousNumber: fallbackUser.anonymousNumber,
+        displayName: fallbackUser.displayName,
+        avatarUrl: fallbackUser.avatarUrl,
+        bio: fallbackUser.bio,
+        interests: fallbackUser.interests,
+      });
+
       // Ensure socket is connected and registered even in fallback mode
-      registerWithSocket(fallbackUser, 'local-demo-token');
+      registerWithSocket(fallbackUser, localToken);
     }
   },
 
@@ -177,7 +195,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         termsStatus: updatedStatus,
       });
       localStorage.setItem(`nexo_cached_profile_${currentUser.id}`, JSON.stringify(updatedUser));
-      localStorage.setItem('nexo_cached_profile', JSON.stringify(updatedUser));
     }
 
     try {
@@ -232,8 +249,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           interests: activeProfile.interests,
         };
 
-        // 3. Update centralized profile cache
+        // 3. Update centralized profile cache and storage
         useProfileCache.getState().upsertProfile(publicProf);
+        localStorage.setItem(`nexo_cached_profile_${activeProfile.id}`, JSON.stringify(activeProfile));
 
         // 4. Re-register with socket so server has the latest profile
         if (socket.connected) {
