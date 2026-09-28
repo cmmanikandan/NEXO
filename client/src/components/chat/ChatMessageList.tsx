@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } f
 import { cn, formatTime } from '../../lib/utils';
 import { TemporaryMessage, PersistentMessage, MessageReply } from '@shared/types';
 import { renderAvatar } from '../../lib/avatars';
-import { Reply, Trash2, Camera, Clock } from 'lucide-react';
+import { Reply, Trash2, Camera, Clock, Copy, Flag, Check } from 'lucide-react';
+import { nexoToast } from '../../lib/toast';
 
 interface ChatMessageListProps {
   messages: (TemporaryMessage | PersistentMessage)[];
@@ -11,12 +12,16 @@ interface ChatMessageListProps {
   partnerName?: string;
   isEphemeral?: boolean;
   onReply?: (replyTo: MessageReply) => void;
-  onDeleteMessage?: (messageId: string) => void;
+  onDeleteMessage?: (messageId: string, forEveryone?: boolean) => void;
+  onReaction?: (messageId: string, emoji: string) => void;
+  onReportMessage?: (message: PersistentMessage | TemporaryMessage) => void;
 }
 
 export interface ChatMessageListHandle {
   scrollToBottom: (behavior?: ScrollBehavior) => void;
 }
+
+const QUICK_REACTIONS = ['❤️', '😂', '👍', '😮', '😢', '🔥'];
 
 export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageListProps>(({
   messages,
@@ -26,11 +31,14 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
   isEphemeral = false,
   onReply,
   onDeleteMessage,
+  onReaction,
+  onReportMessage,
 }, ref) => {
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [selectedMessage, setSelectedMessage] = useState<PersistentMessage | TemporaryMessage | null>(null);
 
-  // Expose scrollToBottom to parent — scrolls ONLY this message container, never the document
+  // Expose scrollToBottom to parent
   useImperativeHandle(ref, () => ({
     scrollToBottom: (behavior: ScrollBehavior = 'smooth') => {
       const el = containerRef.current;
@@ -46,7 +54,7 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
     },
   }));
 
-  // Automatically scroll to bottom when new messages arrive without touching the window
+  // Automatically scroll to bottom when new messages arrive
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -104,12 +112,41 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
               senderDisplayName={senderDisplayName}
               partnerAvatar={partnerAvatar}
               onReply={onReply}
-              onDeleteMessage={onDeleteMessage}
+              onLongPress={(m) => setSelectedMessage(m)}
             />
           );
         })
       )}
       <div ref={bottomRef} />
+
+      {/* Long-press / Context Menu Bottom Sheet */}
+      {selectedMessage && (
+        <MessageActionMenu
+          message={selectedMessage}
+          isMe={selectedMessage.senderId === currentUserId}
+          isEphemeral={isEphemeral}
+          onClose={() => setSelectedMessage(null)}
+          onReply={(reply) => {
+            setSelectedMessage(null);
+            onReply?.(reply);
+          }}
+          onDelete={(forEveryone) => {
+            const mId = selectedMessage.id;
+            setSelectedMessage(null);
+            onDeleteMessage?.(mId, forEveryone);
+          }}
+          onReaction={(emoji) => {
+            const mId = selectedMessage.id;
+            setSelectedMessage(null);
+            onReaction?.(mId, emoji);
+          }}
+          onReport={() => {
+            const m = selectedMessage;
+            setSelectedMessage(null);
+            onReportMessage?.(m);
+          }}
+        />
+      )}
     </div>
   );
 });
@@ -124,7 +161,7 @@ interface MessageItemProps {
   senderDisplayName: string;
   partnerAvatar: string;
   onReply?: (replyTo: MessageReply) => void;
-  onDeleteMessage?: (messageId: string) => void;
+  onLongPress: (msg: TemporaryMessage | PersistentMessage) => void;
 }
 
 const MessageItem: React.FC<MessageItemProps> = ({
@@ -135,14 +172,15 @@ const MessageItem: React.FC<MessageItemProps> = ({
   senderDisplayName,
   partnerAvatar,
   onReply,
-  onDeleteMessage,
+  onLongPress,
 }) => {
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [swipeOffset, setSwipeOffset] = useState<number>(0);
-  const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isDeleted = Boolean((msg as any).deleted);
   const expiresAt = (msg as any).expiresAt;
+  const isRead = Boolean((msg as any).isRead);
 
   // Remaining time formatted if applicable
   let timeLeftLabel = '';
@@ -171,9 +209,19 @@ const MessageItem: React.FC<MessageItemProps> = ({
   const handleTouchStart = (e: React.TouchEvent) => {
     if (isDeleted) return;
     setTouchStartX(e.touches[0].clientX);
+
+    // Start 450ms long-press timer
+    longPressTimerRef.current = setTimeout(() => {
+      onLongPress(msg);
+    }, 450);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+
     if (touchStartX === null || isDeleted) return;
     const currentX = e.touches[0].clientX;
     const diff = currentX - touchStartX;
@@ -183,6 +231,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
   };
 
   const handleTouchEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+
     if (swipeOffset > 38 && !isDeleted) {
       triggerReply();
     }
@@ -202,6 +255,10 @@ const MessageItem: React.FC<MessageItemProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onLongPress(msg);
+      }}
     >
       {/* Partner Avatar for incoming messages */}
       {!isMe && (
@@ -210,42 +267,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
         </div>
       )}
 
-      {/* Action buttons for own messages (left of bubble) */}
-      {isMe && !isDeleted && (
-        <div className="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-          {/* Manual Delete button */}
-          {!isEphemeral && onDeleteMessage && (
-            <button
-              type="button"
-              onClick={() => setShowConfirmDelete(true)}
-              className="p-1.5 rounded-full hover:bg-red-100 dark:hover:bg-red-950/50 text-gray-400 hover:text-red-500 transition-colors"
-              title="Delete message"
-              aria-label="Delete message"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          )}
-
-          {/* Reply button */}
-          {onReply && (
-            <button
-              type="button"
-              onClick={triggerReply}
-              className="p-1.5 rounded-full hover:bg-purple-100 dark:hover:bg-purple-950/50 text-gray-400 hover:text-[#5B1B66] dark:hover:text-[#C084FC] transition-colors"
-              title="Reply"
-              aria-label="Reply to message"
-            >
-              <Reply className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Message Bubble */}
       <div
         onDoubleClick={triggerReply}
         className={cn(
-          'max-w-[78%] sm:max-w-md px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-sm transition-all',
+          'max-w-[78%] sm:max-w-md px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-xs transition-all relative cursor-pointer',
           isDeleted
             ? 'bg-purple-50/60 dark:bg-purple-950/30 text-gray-400 dark:text-gray-500 border border-purple-100/50 dark:border-purple-900/30 italic'
             : isMe
@@ -283,11 +309,25 @@ const MessageItem: React.FC<MessageItemProps> = ({
           <p className="select-text whitespace-pre-wrap">{msg.content}</p>
         )}
 
-        {/* Footer: Timestamp & Expiry */}
+        {/* Reactions Display (if any) */}
+        {(msg as any).reactions && Object.keys((msg as any).reactions).length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1">
+            {Object.entries((msg as any).reactions).map(([uid, emo]) => (
+              <span
+                key={uid}
+                className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs bg-black/15 dark:bg-white/10"
+              >
+                {emo as string}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Footer: Expiry, Timestamp & Message Delivery Status (✓ / ✓✓ purple) */}
         <div
           className={cn(
-            'text-[10px] mt-1 flex items-center justify-end gap-2 font-medium',
-            isMe ? 'text-purple-200/80' : 'text-gray-400 dark:text-gray-500'
+            'text-[10px] mt-1 flex items-center justify-end gap-1.5 font-medium select-none',
+            isMe ? 'text-purple-200/90' : 'text-gray-400 dark:text-gray-500'
           )}
         >
           {timeLeftLabel && (
@@ -297,52 +337,140 @@ const MessageItem: React.FC<MessageItemProps> = ({
             </span>
           )}
           <span>{formatTime(time)}</span>
+
+          {/* Delivery Status Indicator for own sent messages */}
+          {isMe && !isDeleted && (
+            <span
+              className="inline-flex items-center ml-0.5"
+              title={isRead ? 'Read by friend' : 'Sent'}
+            >
+              {isRead ? (
+                // Read: Double tick in purple brand color
+                <span className="text-[#E9D5FF] dark:text-[#C084FC] font-extrabold text-[11px] tracking-tighter leading-none drop-shadow-xs">
+                  ✓✓
+                </span>
+              ) : (
+                // Sent: Single tick
+                <span className="text-purple-200/75 font-bold text-[11px] leading-none">
+                  ✓
+                </span>
+              )}
+            </span>
+          )}
         </div>
       </div>
+    </div>
+  );
+};
 
-      {/* Reply Action button for partner messages (right of bubble) */}
-      {!isMe && onReply && !isDeleted && (
-        <button
-          type="button"
-          onClick={triggerReply}
-          className="opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 active:scale-90 transition-all p-1.5 sm:p-2 rounded-full hover:bg-purple-100 dark:hover:bg-purple-950/50 text-[#8B3FA3] sm:text-gray-400 sm:hover:text-[#5B1B66] dark:text-[#C084FC] dark:sm:text-gray-400 dark:sm:hover:text-[#C084FC] shrink-0 touch-manipulation"
-          title="Reply"
-          aria-label="Reply to message"
-        >
-          <Reply className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-        </button>
-      )}
+interface MessageActionMenuProps {
+  message: PersistentMessage | TemporaryMessage;
+  isMe: boolean;
+  isEphemeral?: boolean;
+  onClose: () => void;
+  onReply: (reply: MessageReply) => void;
+  onDelete: (forEveryone?: boolean) => void;
+  onReaction: (emoji: string) => void;
+  onReport: () => void;
+}
 
-      {/* Delete Confirmation Dialog */}
-      {showConfirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-100">
-          <div className="bg-white dark:bg-[#1C1622] rounded-2xl max-w-xs w-full p-4 border border-purple-100 dark:border-purple-900/50 shadow-2xl">
-            <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-1.5">
-              Delete message?
-            </h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-              This message will be deleted for everyone in this chat.
-            </p>
-            <div className="flex items-center justify-end gap-2">
+const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
+  message,
+  isMe,
+  isEphemeral = false,
+  onClose,
+  onReply,
+  onDelete,
+  onReaction,
+  onReport,
+}) => {
+  const isDeleted = Boolean((message as any).deleted);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(message.content);
+    nexoToast.show('Message copied to clipboard');
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+      <div className="fixed inset-0" onClick={onClose} />
+
+      <div className="relative w-full max-w-sm bg-white dark:bg-[#18121C] rounded-t-3xl sm:rounded-3xl border-t sm:border border-purple-100 dark:border-purple-900/60 shadow-2xl p-4 z-10 animate-in slide-in-from-bottom duration-200 safe-bottom">
+        {/* Quick Reactions Bar */}
+        {!isDeleted && (
+          <div className="flex items-center justify-around py-2 px-1 mb-3 bg-purple-50/80 dark:bg-purple-950/40 rounded-2xl border border-purple-100/60 dark:border-purple-900/40">
+            {QUICK_REACTIONS.map((emoji) => (
               <button
-                onClick={() => setShowConfirmDelete(false)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                key={emoji}
+                onClick={() => onReaction(emoji)}
+                className="text-2xl hover:scale-130 active:scale-95 transition-transform p-1.5"
               >
-                Cancel
+                {emoji}
               </button>
-              <button
-                onClick={() => {
-                  setShowConfirmDelete(false);
-                  onDeleteMessage?.(msg.id);
-                }}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-colors"
-              >
-                Delete
-              </button>
-            </div>
+            ))}
           </div>
+        )}
+
+        {/* Action Items */}
+        <div className="space-y-1">
+          {!isDeleted && (
+            <button
+              onClick={() =>
+                onReply({
+                  id: message.id,
+                  senderName: isMe ? 'You' : 'Friend',
+                  content: message.content,
+                })
+              }
+              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2.5 transition-colors"
+            >
+              <Reply className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+              <span>Reply</span>
+            </button>
+          )}
+
+          {!isDeleted && (
+            <button
+              onClick={handleCopy}
+              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2.5 transition-colors"
+            >
+              <Copy className="w-4 h-4 text-gray-500" />
+              <span>Copy</span>
+            </button>
+          )}
+
+          {!isEphemeral && (
+            <button
+              onClick={() => onDelete(false)}
+              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 flex items-center gap-2.5 transition-colors"
+            >
+              <Trash2 className="w-4 h-4 text-red-500" />
+              <span>Delete for me</span>
+            </button>
+          )}
+
+          {!isEphemeral && isMe && !isDeleted && (
+            <button
+              onClick={() => onDelete(true)}
+              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2.5 transition-colors"
+            >
+              <Trash2 className="w-4 h-4 text-red-500" />
+              <span>Delete for everyone</span>
+            </button>
+          )}
+
+          {!isMe && (
+            <button
+              onClick={onReport}
+              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2.5 transition-colors"
+            >
+              <Flag className="w-4 h-4 text-amber-500" />
+              <span>Report</span>
+            </button>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

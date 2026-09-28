@@ -7,27 +7,33 @@ interface ReportModalProps {
   isOpen: boolean;
   targetUserId: string;
   targetUserName: string;
+  messageId?: string;
+  conversationId?: string;
   onClose: () => void;
   onReportSuccess: () => void;
 }
 
 const REPORT_REASONS: { id: ReportReason; label: string; desc: string }[] = [
-  { id: 'inappropriate_content', label: 'Inappropriate Content', desc: 'Offensive or adult content' },
-  { id: 'harassment', label: 'Harassment', desc: 'Bullying, hate speech or threats' },
-  { id: 'spam', label: 'Spam', desc: 'Repetitive or unwanted advertising' },
-  { id: 'scam', label: 'Scam or Fraud', desc: 'Asking for money or sensitive info' },
-  { id: 'fake_profile', label: 'Fake Profile', desc: 'Impersonation or bot behavior' },
-  { id: 'other', label: 'Other', desc: 'Something else violating safety rules' },
+  { id: 'harassment', label: 'Harassment or bullying', desc: 'Targeted attacks, threats, or intimidation' },
+  { id: 'spam', label: 'Spam', desc: 'Repetitive advertising or unwanted bulk messages' },
+  { id: 'scam', label: 'Scam or fraud', desc: 'Attempts to defraud, ask for money, or steal accounts' },
+  { id: 'inappropriate_content', label: 'Inappropriate content', desc: 'Explicit, offensive, or inappropriate material' },
+  { id: 'threatening', label: 'Threatening behavior', desc: 'Threats of violence, self-harm, or harm to others' },
+  { id: 'hate_speech', label: 'Hate or abusive content', desc: 'Discrimination, slurs, or hate speech' },
+  { id: 'sexual_content', label: 'Sexual content', desc: 'Unsolicited sexual messages or imagery' },
+  { id: 'other', label: 'Other', desc: 'Something else violating community guidelines' },
 ];
 
 export const ReportModal: React.FC<ReportModalProps> = ({
   isOpen,
   targetUserId,
   targetUserName,
+  messageId,
+  conversationId,
   onClose,
   onReportSuccess,
 }) => {
-  const [selectedReason, setSelectedReason] = useState<ReportReason>('inappropriate_content');
+  const [selectedReason, setSelectedReason] = useState<ReportReason>('harassment');
   const [description, setDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -71,7 +77,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             </div>
             <h4 className="text-lg font-bold text-[#17131A] dark:text-white mb-1">Report Submitted</h4>
             <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">
-              Thank you for keeping the NEXO community safe. Our team will review this promptly.
+              Report submitted. Thank you for helping keep the community safe.
             </p>
           </div>
         ) : (
@@ -80,7 +86,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               <label className="block text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-2 uppercase tracking-wide">
                 Why are you reporting this user?
               </label>
-              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {REPORT_REASONS.map((r) => (
                   <label
                     key={r.id}
@@ -98,9 +104,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                     <input
                       type="radio"
                       name="reportReason"
+                      value={r.id}
                       checked={selectedReason === r.id}
                       onChange={() => setSelectedReason(r.id)}
-                      className="accent-[#5B1B66]"
+                      className="accent-[#8B3FA3] w-4 h-4"
                     />
                   </label>
                 ))}
@@ -108,31 +115,32 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-1.5 uppercase tracking-wide">
-                Details (optional)
+              <label className="block text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-1 uppercase tracking-wide">
+                Additional Details (Optional)
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Help us understand the issue..."
                 rows={2}
-                maxLength={400}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 text-sm text-[#17131A] dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#8B3FA3] resize-none"
+                maxLength={500}
+                className="w-full px-3.5 py-2.5 rounded-2xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-100/80 dark:border-purple-900/50 text-xs text-[#17131A] dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#8B3FA3] resize-none"
               />
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 py-3 rounded-nexo-btn font-semibold text-xs text-[#74707A] dark:text-[#AAA3B0] hover:bg-gray-100 dark:hover:bg-purple-950/30 transition-colors"
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:bg-gray-100 dark:hover:bg-purple-950/40 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 py-3 rounded-nexo-btn font-bold text-xs bg-[#EF4444] text-white hover:bg-red-600 transition-colors shadow-md disabled:opacity-50 btn-press"
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-sm disabled:opacity-50"
               >
                 {isSubmitting ? 'Submitting...' : 'Submit Report'}
               </button>

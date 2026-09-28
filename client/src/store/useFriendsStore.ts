@@ -53,6 +53,8 @@ interface FriendsState {
 
   fetchNotifications: () => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
+  markMessagesAsRead: (conversationId: string, partnerId: string) => Promise<void>;
+  sendReaction: (conversationId: string, messageId: string, emoji: string, partnerId: string) => Promise<void>;
 
   // Socket triggers
   handleIncomingFriendMessage: (msg: PersistentMessage) => void;
@@ -60,6 +62,8 @@ interface FriendsState {
   handleNewRequest: (req: FriendRequest) => void;
   handleRequestAccepted: (friendship: Friendship) => void;
   handleNewNotification: (notif: NexoNotification) => void;
+  handleMessagesRead: (conversationId: string, readBy: string) => void;
+  handleReaction: (conversationId: string, messageId: string, userId: string, emoji: string) => void;
 }
 
 export const useFriendsStore = create<FriendsState>((set, get) => ({
@@ -440,5 +444,68 @@ export const useFriendsStore = create<FriendsState>((set, get) => ({
     set((state) => ({
       notifications: [notif, ...state.notifications],
     }));
+  },
+
+  markMessagesAsRead: async (conversationId: string, partnerId: string) => {
+    // 1. Mark incoming messages as read in local state
+    set((state) => {
+      const msgs = state.activeMessages[conversationId] || [];
+      const updated = msgs.map((m) => (m.senderId === partnerId ? { ...m, isRead: true } : m));
+      const convs = state.conversations.map((c) =>
+        c.id === conversationId ? { ...c, unreadCount: 0 } : c
+      );
+      return {
+        activeMessages: {
+          ...state.activeMessages,
+          [conversationId]: updated,
+        },
+        conversations: convs,
+      };
+    });
+
+    // 2. Emit to socket for live realtime partner tick update (✓ -> ✓✓)
+    socket.emit('friend:markRead', { conversationId, partnerId });
+
+    // 3. Inform API
+    api.markMessagesAsRead(conversationId).catch(() => {});
+  },
+
+  sendReaction: async (conversationId: string, messageId: string, emoji: string, partnerId: string) => {
+    socket.emit('friend:reaction', { conversationId, messageId, emoji, partnerId });
+  },
+
+  handleMessagesRead: (conversationId: string, readBy: string) => {
+    // When the friend reads our messages, update all our sent messages to isRead = true (✓ -> ✓✓ purple)
+    set((state) => {
+      const msgs = state.activeMessages[conversationId] || [];
+      const updated = msgs.map((m) =>
+        m.receiverId === readBy || m.senderId !== readBy ? { ...m, isRead: true } : m
+      );
+      return {
+        activeMessages: {
+          ...state.activeMessages,
+          [conversationId]: updated,
+        },
+      };
+    });
+  },
+
+  handleReaction: (conversationId: string, messageId: string, userId: string, emoji: string) => {
+    set((state) => {
+      const msgs = state.activeMessages[conversationId] || [];
+      const updated = msgs.map((m) => {
+        if (m.id === messageId) {
+          const reactions = { ...(m.reactions || {}), [userId]: emoji };
+          return { ...m, reactions };
+        }
+        return m;
+      });
+      return {
+        activeMessages: {
+          ...state.activeMessages,
+          [conversationId]: updated,
+        },
+      };
+    });
   },
 }));

@@ -1,14 +1,15 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Friendship, PersistentMessage, MessageReply } from '@shared/types';
+import { Friendship, PersistentMessage, MessageReply, TemporaryMessage } from '@shared/types';
 import { renderAvatar } from '../lib/avatars';
 import { ChatMessageList, ChatMessageListHandle } from '../components/chat/ChatMessageList';
 import { ChatInput } from '../components/chat/ChatInput';
 import { TypingIndicator } from '../components/chat/TypingIndicator';
 import { NexoToastContainer } from '../components/common/NexoToastContainer';
+import { ReportModal } from '../components/modals/ReportModal';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useVisualViewport } from '../hooks/useVisualViewport';
-import { ArrowLeft, MoreVertical, Clock, Camera, Trash2, Ban } from 'lucide-react';
+import { ArrowLeft, MoreVertical, Clock, Camera, Trash2, Ban, Flag } from 'lucide-react';
 import { nexoToast } from '../lib/toast';
 import { formatLastSeen } from '../lib/utils';
 
@@ -33,18 +34,22 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
     friendPresenceMap,
     watchFriendPresence,
     removeFriend,
+    markMessagesAsRead,
+    sendReaction,
   } = useFriendsStore();
 
   const [isTyping, setIsTyping] = useState(false);
   const [replyingTo, setReplyingTo] = useState<MessageReply | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [confirmModal, setConfirmModal] = useState<'remove' | 'block' | null>(null);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportedMessage, setReportedMessage] = useState<PersistentMessage | TemporaryMessage | null>(null);
 
   // Keyboard-aware layout
   const viewport = useVisualViewport();
   const messageScrollRef = useRef<ChatMessageListHandle>(null);
 
-  // Construct conversation ID
+  // Construct deterministic conversation ID
   const [u1, u2] = [currentUserId, friendship.friendId].sort();
   const conversationId = `conv_${u1}_${u2}`;
 
@@ -62,7 +67,15 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
 
   const messages: PersistentMessage[] = activeMessages[conversationId] || [];
 
-  // 3. Screenshot Detection (Best-effort web heuristic)
+  // 3. Mark incoming messages as read when viewing this conversation
+  useEffect(() => {
+    const hasUnread = messages.some((m) => m.senderId === friendship.friendId && !m.isRead);
+    if (hasUnread) {
+      markMessagesAsRead(conversationId, friendship.friendId);
+    }
+  }, [conversationId, friendship.friendId, messages, markMessagesAsRead]);
+
+  // 4. Screenshot Detection (Best-effort web heuristic)
   const triggerScreenshotAlert = useCallback(() => {
     sendScreenshotNotice(conversationId, friendship.friendId);
     nexoToast.show('📸 Screenshot notice posted to chat');
@@ -96,6 +109,15 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
     if (ok) {
       nexoToast.show('Message deleted');
     }
+  };
+
+  const handleReaction = (messageId: string, emoji: string) => {
+    sendReaction(conversationId, messageId, emoji, friendship.friendId);
+  };
+
+  const handleReportMessage = (msg: PersistentMessage | TemporaryMessage) => {
+    setReportedMessage(msg);
+    setShowReportModal(true);
   };
 
   const handleRemoveFriend = async () => {
@@ -193,6 +215,18 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
                     <Camera className="w-3.5 h-3.5 text-amber-500" />
                     <span>Report Screenshot</span>
                   </button>
+
+                  <button
+                    onClick={() => {
+                      setShowMenu(false);
+                      setShowReportModal(true);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2"
+                  >
+                    <Flag className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Report User</span>
+                  </button>
+
                   <button
                     onClick={() => {
                       setShowMenu(false);
@@ -203,6 +237,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
                     <Trash2 className="w-3.5 h-3.5 text-red-500" />
                     <span>Remove Friend</span>
                   </button>
+
                   <button
                     onClick={() => {
                       setShowMenu(false);
@@ -237,6 +272,8 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
           isEphemeral={false}
           onReply={setReplyingTo}
           onDeleteMessage={handleDeleteMessage}
+          onReaction={handleReaction}
+          onReportMessage={handleReportMessage}
         />
 
         {isTyping && <TypingIndicator label="Friend is typing..." />}
@@ -285,6 +322,24 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Report Modal */}
+      {showReportModal && (
+        <ReportModal
+          isOpen={showReportModal}
+          targetUserId={friendship.friendId}
+          targetUserName={friendship.friend.displayName}
+          onClose={() => {
+            setShowReportModal(false);
+            setReportedMessage(null);
+          }}
+          onReportSuccess={() => {
+            nexoToast.show('Report submitted. Thank you for helping keep the community safe.');
+            setShowReportModal(false);
+            setReportedMessage(null);
+          }}
+        />
       )}
     </div>
   );

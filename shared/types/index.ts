@@ -76,6 +76,7 @@ export interface PersistentMessage {
   content: string;
   imageUrl?: string;
   isRead: boolean;
+  readAt?: string;
   createdAt: string;
   expiresAt?: number;
   deleted?: boolean;
@@ -84,6 +85,7 @@ export interface PersistentMessage {
   type?: 'text' | 'screenshot' | 'system';
   replyTo?: MessageReply;
   status?: 'sending' | 'sent' | 'delivered' | 'failed';
+  reactions?: Record<string, string>; // userId -> emoji
 }
 
 export interface Conversation {
@@ -103,10 +105,13 @@ export interface BlockedUser {
 }
 
 export type ReportReason =
-  | 'inappropriate_content'
   | 'harassment'
   | 'spam'
   | 'scam'
+  | 'inappropriate_content'
+  | 'threatening'
+  | 'hate_speech'
+  | 'sexual_content'
   | 'fake_profile'
   | 'other';
 
@@ -114,6 +119,8 @@ export interface UserReport {
   id: string;
   reporterId: string;
   reportedId: string;
+  messageId?: string;
+  conversationId?: string;
   reason: ReportReason;
   description?: string;
   createdAt: string;
@@ -157,6 +164,8 @@ export interface ServerToClientEvents {
 
   // Friend persistent Chat
   'friend:message': (message: PersistentMessage) => void;
+  'friend:messagesRead': (data: { conversationId: string; readBy: string; readAt: string }) => void;
+  'friend:reaction': (data: { conversationId: string; messageId: string; userId: string; emoji: string }) => void;
   'friend:messageDeleted': (data: { conversationId: string; messageId: string; forEveryone: boolean; deletedBy: string }) => void;
   'friend:messagesDeleted': (data: { conversationId: string; messageIds: string[]; forEveryone: boolean; deletedBy: string }) => void;
   'friend:screenshotTaken': (data: { conversationId: string; senderId: string; message: PersistentMessage }) => void;
@@ -196,6 +205,8 @@ export interface ClientToServerEvents {
   'friend:deleteMessages': (data: { conversationId: string; messageIds: string[]; forEveryone: boolean }) => void;
   'friend:screenshot': (data: { conversationId: string; receiverId: string }) => void;
   'friend:remove': (data: { friendId: string }) => void;
+  'friend:markRead': (data: { conversationId: string; partnerId: string }) => void;
+  'friend:reaction': (data: { conversationId: string; messageId: string; emoji: string; partnerId?: string }) => void;
 
   // Friend Requests (in-chat or outside)
   'friend:sendRequest': (data: { targetUserId: string }) => void;

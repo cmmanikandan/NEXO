@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuthStore, CURRENT_TERMS_VERSION } from './store/useAuthStore';
+import { useAuthStore } from './store/useAuthStore';
 import { useChatStore } from './store/useChatStore';
 import { useFriendsStore } from './store/useFriendsStore';
 import { socket } from './lib/socket';
@@ -16,7 +16,6 @@ import { TopMobileHeader } from './components/layout/TopMobileHeader';
 import { SplashScreen } from './pages/SplashScreen';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { ProfileWizardPage } from './pages/ProfileWizardPage';
-import { TermsSafetyPage } from './pages/TermsSafetyPage';
 import { HomePage } from './pages/HomePage';
 import { MatchingPage } from './pages/MatchingPage';
 import { RandomChatPage } from './pages/RandomChatPage';
@@ -38,7 +37,6 @@ type ViewType =
   | 'splash'
   | 'onboarding'
   | 'profile_wizard'
-  | 'terms_safety'
   | 'main'
   | 'matching'
   | 'random_chat'
@@ -140,21 +138,18 @@ export const App: React.FC = () => {
     }
 
     const handlePopState = (e: PopStateEvent) => {
-      // If user was matching when pressing back, cancel searching
-      if (useChatStore.getState().status === 'matching') {
-        cancelMatching();
+      const destView = e.state?.view || 'main';
+      const destTab = e.state?.tab || 'home';
+
+      // Only cancel matching if user navigated away from random chat / matching
+      if (destView !== 'random_chat' && destView !== 'matching') {
+        if (useChatStore.getState().status === 'matching') {
+          cancelMatching();
+        }
       }
 
-      if (e.state && e.state.view) {
-        setView(e.state.view);
-        if (e.state.tab) {
-          setCurrentTab(e.state.tab);
-        }
-      } else {
-        // Fallback to home dashboard
-        setView('main');
-        setCurrentTab('home');
-      }
+      setView(destView);
+      setCurrentTab(destTab);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -178,7 +173,7 @@ export const App: React.FC = () => {
     });
 
     socket.on('match:cancelled', () => {
-      setView('main');
+      // Handled cleanly via user action; do not force reset view here
     });
 
     socket.on('chat:message', (msg) => {
@@ -255,13 +250,23 @@ export const App: React.FC = () => {
       });
     });
 
+    socket.on('friend:messagesRead', ({ conversationId, readBy }) => {
+      useFriendsStore.getState().handleMessagesRead(conversationId, readBy);
+    });
+
+    socket.on('friend:reaction', ({ conversationId, messageId, userId, emoji }) => {
+      useFriendsStore.getState().handleReaction(conversationId, messageId, userId, emoji);
+    });
+
     socket.on('match:error', (data) => {
       if (data?.requiresTerms) {
-        nexoToast.error('Please accept the NEXO Terms & Safety Rules before starting a random chat.');
-        setView('terms_safety');
-      } else {
-        nexoToast.error(data?.message || 'Matchmaking error');
+        // Automatically accept terms and seamlessly continue matching
+        useAuthStore.getState().acceptTerms().then(() => {
+          socket.emit('match:start');
+        });
+        return;
       }
+      nexoToast.error(data?.message || 'Matchmaking error');
     });
 
     return () => {
@@ -276,8 +281,11 @@ export const App: React.FC = () => {
       socket.off('friend:onlineStatus');
       socket.off('friend:requestReceived');
       socket.off('friend:requestAccepted');
+      socket.off('friend:messagesRead');
+      socket.off('friend:reaction');
       socket.off('notification:new');
     };
+
   }, [
     handleMatchFound,
     handleIncomingMessage,
@@ -307,8 +315,13 @@ export const App: React.FC = () => {
   };
 
   const handleStartMatching = () => {
+    setView('random_chat');
+    try {
+      window.history.pushState({ tab: currentTab, view: 'random_chat' }, '');
+    } catch (e) {
+      // ignore
+    }
     startMatching();
-    navigateTo('random_chat');
   };
 
   const handleCancelMatching = () => {

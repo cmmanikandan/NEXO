@@ -6,6 +6,7 @@ import {
   sendChatMessage,
   deleteMessage,
   deleteMessagesBatch,
+  markConversationRead,
 } from '../controllers/chatsController';
 
 const router = Router();
@@ -18,6 +19,9 @@ router.get('/chats/:id/messages', requireAuth, getConversationMessages);
 
 // Send persistent message to friend
 router.post('/chats/:id/messages', requireAuth, sendChatMessage);
+
+// Mark conversation messages as read
+router.post('/chats/:id/read', requireAuth, markConversationRead);
 
 // Delete single message (for me or for everyone)
 router.delete('/chats/:id/messages/:messageId', requireAuth, deleteMessage);

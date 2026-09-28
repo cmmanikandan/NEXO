@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { renderAvatar } from '../lib/avatars';
 import { EmptyState } from '../components/common/EmptyState';
-import { Users, UserPlus, MessageSquare, Check, X, MoreVertical, Trash2, Ban } from 'lucide-react';
+import { Users, UserPlus, Check, X } from 'lucide-react';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { Friendship } from '@shared/types';
 import { formatLastSeen } from '../lib/utils';
 import { nexoToast } from '../lib/toast';
+import { FriendProfileSheet } from '../components/modals/FriendProfileSheet';
+import { ReportModal } from '../components/modals/ReportModal';
 
 interface FriendsPageProps {
   onOpenFriendChat: (friendship: Friendship) => void;
@@ -18,7 +20,8 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
   onStartRandomChat,
 }) => {
   const [activeTab, setActiveTab] = useState<'friends' | 'requests'>('friends');
-  const [activeMenuFriendId, setActiveMenuFriendId] = useState<string | null>(null);
+  const [selectedFriendship, setSelectedFriendship] = useState<Friendship | null>(null);
+  const [reportingFriend, setReportingFriend] = useState<Friendship | null>(null);
   const [confirmAction, setConfirmAction] = useState<{
     type: 'remove' | 'block';
     friendship: Friendship;
@@ -88,8 +91,10 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
     }
 
     setConfirmAction(null);
-    setActiveMenuFriendId(null);
   };
+
+  const selectedPresence = selectedFriendship ? friendPresenceMap[selectedFriendship.friendId] : undefined;
+  const isSelectedOnline = selectedPresence?.isOnline ?? (selectedFriendship?.isOnline ?? false);
 
   return (
     <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12">
@@ -147,7 +152,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
             <EmptyState
               icon={Users}
               title="No friends yet."
-              description="Meet someone through random chat and keep the conversation going by sending a friend request."
+              description="Meet someone through random chat and send a friend request to keep the connection."
               actionText="START RANDOM CHAT"
               onAction={onStartRandomChat}
             />
@@ -159,17 +164,13 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                 ? '● Online'
                 : formatLastSeen(presence?.lastSeen);
 
-              const isMenuOpen = activeMenuFriendId === f.friendId;
-
               return (
                 <div
                   key={f.id}
-                  className="relative flex items-center justify-between p-3.5 sm:p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm hover:shadow-md transition-shadow"
+                  onClick={() => setSelectedFriendship(f)}
+                  className="flex items-center justify-between p-3.5 sm:p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-xs hover:shadow-md transition-all cursor-pointer btn-press"
                 >
-                  <div
-                    onClick={() => onOpenFriendChat(f)}
-                    className="flex items-center gap-3.5 flex-1 cursor-pointer min-w-0"
-                  >
+                  <div className="flex items-center gap-3.5 flex-1 min-w-0">
                     <div className="relative w-12 h-12 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shrink-0">
                       {renderAvatar(f.friend.avatarUrl, 'w-full h-full')}
                       <span
@@ -190,60 +191,8 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      onClick={() => onOpenFriendChat(f)}
-                      className="px-3.5 py-2 rounded-nexo-btn bg-purple-50 dark:bg-purple-950/40 text-[#5B1B66] dark:text-[#EEDCF5] hover:bg-[#5B1B66] hover:text-white dark:hover:bg-[#8B3FA3] text-xs font-bold transition-all flex items-center gap-1.5 btn-press"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Message</span>
-                    </button>
-
-                    {/* Friend Options Menu Button */}
-                    <div className="relative">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveMenuFriendId(isMenuOpen ? null : f.friendId);
-                        }}
-                        className="p-2 rounded-full text-gray-400 hover:text-purple-600 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors btn-press"
-                        aria-label="Friend options"
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-
-                      {/* Dropdown Menu */}
-                      {isMenuOpen && (
-                        <>
-                          <div
-                            className="fixed inset-0 z-40"
-                            onClick={() => setActiveMenuFriendId(null)}
-                          />
-                          <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-[#1C1622] rounded-xl shadow-xl border border-purple-100 dark:border-purple-900/60 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                            <button
-                              onClick={() => {
-                                setActiveMenuFriendId(null);
-                                setConfirmAction({ type: 'remove', friendship: f });
-                              }}
-                              className="w-full px-3.5 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-2 transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                              <span>Remove Friend</span>
-                            </button>
-                            <button
-                              onClick={() => {
-                                setActiveMenuFriendId(null);
-                                setConfirmAction({ type: 'block', friendship: f });
-                              }}
-                              className="w-full px-3.5 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 flex items-center gap-2 transition-colors"
-                            >
-                              <Ban className="w-3.5 h-3.5 text-red-500" />
-                              <span>Block User</span>
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
+                  <div className="shrink-0 text-xs font-semibold text-purple-600 dark:text-purple-400">
+                    View
                   </div>
                 </div>
               );
@@ -259,7 +208,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
             <EmptyState
               icon={UserPlus}
               title="No pending requests"
-              description="When strangers send you a friend request during random chat, they will show up here."
+              description="Friend requests will appear here."
             />
           ) : (
             requests.map((req) => (
@@ -276,7 +225,7 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
                       {req.sender?.displayName || 'Anonymous Stranger'}
                     </h3>
                     <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">
-                      Wants to be friends
+                      Wants to connect
                     </p>
                   </div>
                 </div>
@@ -303,34 +252,70 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
         </div>
       )}
 
-      {/* Confirmation Modal for Remove / Block */}
+      {/* Friend Profile Bottom Sheet / Modal */}
+      <FriendProfileSheet
+        isOpen={Boolean(selectedFriendship)}
+        friendship={selectedFriendship}
+        isOnline={isSelectedOnline}
+        lastSeen={selectedPresence?.lastSeen}
+        onClose={() => setSelectedFriendship(null)}
+        onMessage={(friendship) => {
+          setSelectedFriendship(null);
+          onOpenFriendChat(friendship);
+        }}
+        onRemoveFriend={(friendship) => {
+          setConfirmAction({ type: 'remove', friendship });
+        }}
+        onBlockFriend={(friendship) => {
+          setConfirmAction({ type: 'block', friendship });
+        }}
+        onReportFriend={(friendship) => {
+          setReportingFriend(friendship);
+        }}
+      />
+
+      {/* Confirmation Modal */}
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C1622] rounded-2xl max-w-sm w-full p-5 border border-purple-100 dark:border-purple-900/50 shadow-2xl">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2">
-              {confirmAction.type === 'remove' ? 'Remove Friend' : 'Block User'}
-            </h3>
-            <p className="text-xs text-gray-600 dark:text-gray-300 mb-5 leading-relaxed">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-100">
+          <div className="bg-white dark:bg-[#1C1622] rounded-2xl max-w-xs w-full p-4 border border-purple-100 dark:border-purple-900/50 shadow-2xl">
+            <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-1.5">
+              {confirmAction.type === 'remove' ? 'Remove Friend?' : 'Block User?'}
+            </h4>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
               {confirmAction.type === 'remove'
-                ? `Are you sure you want to remove ${confirmAction.friendship.friend.displayName} from your friends list?`
-                : `Are you sure you want to block ${confirmAction.friendship.friend.displayName}? They will no longer be able to message you or match with you.`}
+                ? `Remove ${confirmAction.friendship.friend.displayName} from your permanent friends list?`
+                : `Block ${confirmAction.friendship.friend.displayName}? They will no longer be able to message you.`}
             </p>
-            <div className="flex items-center justify-end gap-2.5">
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setConfirmAction(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmAction}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-colors shadow-sm"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-colors"
               >
                 {confirmAction.type === 'remove' ? 'Remove' : 'Block'}
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {/* Report Modal */}
+      {reportingFriend && (
+        <ReportModal
+          isOpen={Boolean(reportingFriend)}
+          targetUserId={reportingFriend.friendId}
+          targetUserName={reportingFriend.friend.displayName}
+          onClose={() => setReportingFriend(null)}
+          onReportSuccess={() => {
+            nexoToast.show('Report submitted. Thank you for helping keep the community safe.');
+            setReportingFriend(null);
+          }}
+        />
       )}
     </div>
   );

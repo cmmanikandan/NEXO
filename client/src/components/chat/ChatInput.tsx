@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { Send, Smile, Reply, X } from 'lucide-react';
+import { Send, Smile, Reply, X, AlertTriangle } from 'lucide-react';
 import { MessageReply } from '@shared/types';
+import { detectSafetyConcerns, SafetyCheckResult } from '../../lib/safetyDetector';
 
 interface ChatInputProps {
   onSendMessage: (content: string, replyTo?: MessageReply) => void;
@@ -27,11 +28,26 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 }) => {
   const [text, setText] = useState('');
   const [showEmojis, setShowEmojis] = useState(false);
+  const [safetyWarning, setSafetyWarning] = useState<SafetyCheckResult | null>(null);
+  const [acknowledgedWarningFor, setAcknowledgedWarningFor] = useState<string | null>(null);
+
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setText(e.target.value);
+    const val = e.target.value;
+    setText(val);
+
+    // Live safety check
+    const check = detectSafetyConcerns(val);
+    if (check.hasWarning) {
+      if (acknowledgedWarningFor !== val) {
+        setSafetyWarning(check);
+      }
+    } else {
+      setSafetyWarning(null);
+      setAcknowledgedWarningFor(null);
+    }
 
     if (onTyping) {
       onTyping(true);
@@ -42,13 +58,34 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   };
 
-  const handleSend = () => {
+  const executeSend = () => {
     if (!text.trim() || disabled) return;
     onSendMessage(text.trim(), replyingTo || undefined);
     setText('');
     setShowEmojis(false);
+    setSafetyWarning(null);
+    setAcknowledgedWarningFor(null);
     if (onCancelReply) onCancelReply();
     if (onTyping) onTyping(false);
+  };
+
+  const handleSend = () => {
+    if (!text.trim() || disabled) return;
+
+    // Check safety warning before sending
+    const check = detectSafetyConcerns(text);
+    if (check.hasWarning && acknowledgedWarningFor !== text) {
+      setSafetyWarning(check);
+      return;
+    }
+
+    executeSend();
+  };
+
+  const handleSendAnyway = () => {
+    setAcknowledgedWarningFor(text);
+    setSafetyWarning(null);
+    executeSend();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -66,6 +103,30 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   return (
     <div className={`relative bg-white dark:bg-[#18121C] border-t border-purple-100/70 dark:border-purple-950/60 shrink-0 ${isKeyboardOpen ? 'pb-2' : 'safe-bottom'}`}>
+      {/* Client-Side Safety Warning Pill */}
+      {safetyWarning && (
+        <div className="flex items-center justify-between px-3.5 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/60 dark:border-amber-900/40 text-xs text-amber-900 dark:text-amber-200 animate-in fade-in slide-in-from-bottom-1 duration-150">
+          <div className="flex items-center gap-2 min-w-0 pr-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="min-w-0">
+              <span className="font-bold text-[11px] block text-amber-700 dark:text-amber-400">
+                ⚠️ Safety reminder
+              </span>
+              <span className="text-[11.5px] truncate block opacity-90">
+                {safetyWarning.message}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleSendAnyway}
+            className="px-2.5 py-1 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 transition-colors shadow-xs"
+          >
+            Send anyway
+          </button>
+        </div>
+      )}
+
       {/* Active Reply Preview Bar */}
       {replyingTo && (
         <div className="flex items-center justify-between px-4 py-2 bg-purple-50/90 dark:bg-purple-950/50 border-b border-purple-100 dark:border-purple-900/40 text-xs animate-in slide-in-from-bottom-2 duration-150">

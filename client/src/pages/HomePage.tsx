@@ -73,6 +73,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         {/* Primary and Secondary CTA Buttons */}
         <div className="w-full max-w-sm space-y-3 pt-1">
           <button
+            type="button"
+            id="start-random-chat-btn"
             onClick={onStartMatching}
             className="w-full py-4 px-6 rounded-nexo-btn font-extrabold text-sm sm:text-base tracking-wider bg-gradient-to-r from-[#5B1B66] via-[#8B3FA3] to-[#5B1B66] text-white hover:opacity-95 transition-all shadow-xl shadow-purple-950/25 flex items-center justify-center gap-2.5 btn-press group"
           >

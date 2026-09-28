@@ -72,3 +72,11 @@ export async function deleteMessagesBatch(req: AuthRequest, res: Response) {
   const ok = await db.deletePersistentMessages(id, messageIds, req.user.id, Boolean(forEveryone));
   return res.json({ success: ok });
 }
+
+export async function markConversationRead(req: AuthRequest, res: Response) {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  const { id } = req.params;
+  await db.markMessagesAsRead(id, req.user.id);
+  return res.json({ success: true });
+}
+

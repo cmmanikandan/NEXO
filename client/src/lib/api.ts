@@ -113,6 +113,13 @@ class ApiClient {
     });
   }
 
+  async markMessagesAsRead(conversationId: string): Promise<{ success: boolean }> {
+    return this.request(`/api/chats/${conversationId}/read`, {
+      method: 'POST',
+    });
+  }
+
+
   // Safety: Block & Report
   async getBlockedUsers(): Promise<{ blockedUsers: BlockedUser[] }> {
     return this.request('/api/block');

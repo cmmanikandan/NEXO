@@ -289,10 +289,13 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       if (partner) {
         try {
           if (accept) {
-            if (requestId) {
+            // FIX DATA PERSISTENCE BUG:
+            // Unconditionally create friendship in both directions and persistent conversation in database!
+            await db.createFriendship(userData.userId, partner.userId);
+            if (requestId && !requestId.startsWith('req_')) {
               await db.respondFriendRequest(requestId, true);
             }
-          } else if (requestId) {
+          } else if (requestId && !requestId.startsWith('req_')) {
             await db.respondFriendRequest(requestId, false);
           }
         } catch (e) {
@@ -402,6 +405,16 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
               partner: partnerProfile,
             });
           }
+        }
+        // Also inform acceptor so their friends list updates immediately without refresh!
+        const myFriends = await db.getFriendships(userData.userId);
+        const myFriendship = myFriends.find(f => f.friendId === req.senderId);
+        const senderProfile = await db.getPublicProfile(req.senderId);
+        if (myFriendship && senderProfile) {
+          socket.emit('friend:requestAccepted', {
+            friendship: myFriendship,
+            partner: senderProfile,
+          });
         }
       } else {
         if (senderSocketId) {
@@ -528,6 +541,46 @@ export function setupSocketHandlers(io: Server<ClientToServerEvents, ServerToCli
       if (friendSocketId) {
         io.to(friendSocketId).emit('friend:removed', { friendId: userData.userId });
       }
+    });
+
+    // 15. Friend Chat - Mark Messages Read (Realtime Read Receipts ✓ -> ✓✓)
+    socket.on('friend:markRead', async ({ conversationId, partnerId }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      await db.markMessagesAsRead(conversationId, userData.userId);
+
+      const partnerSocketId = userSocketMap.get(partnerId);
+      if (partnerSocketId) {
+        io.to(partnerSocketId).emit('friend:messagesRead', {
+          conversationId,
+          readBy: userData.userId,
+          readAt: new Date().toISOString(),
+        });
+      }
+    });
+
+
+    // 16. Friend Chat - Message Reactions
+    socket.on('friend:reaction', async ({ conversationId, messageId, emoji, partnerId }) => {
+      const userData = socketUserMap.get(socket.id);
+      if (!userData) return;
+
+      const partnerSocketId = userSocketMap.get(partnerId);
+      if (partnerSocketId) {
+        io.to(partnerSocketId).emit('friend:reaction', {
+          conversationId,
+          messageId,
+          userId: userData.userId,
+          emoji,
+        });
+      }
+      socket.emit('friend:reaction', {
+        conversationId,
+        messageId,
+        userId: userData.userId,
+        emoji,
+      });
     });
 
     // 15. User Block
