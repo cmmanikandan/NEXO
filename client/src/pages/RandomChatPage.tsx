@@ -12,7 +12,7 @@ import { BlockModal } from '../components/modals/BlockModal';
 import { useChatStore } from '../store/useChatStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useFriendsStore } from '../store/useFriendsStore';
-import { CheckCircle2, UserPlus, Sparkles, LogOut, X } from 'lucide-react';
+import { CheckCircle2, UserPlus, Sparkles, LogOut, X, ArrowLeft } from 'lucide-react';
 import { useVisualViewport } from '../hooks/useVisualViewport';
 import { usePresence } from '../hooks/usePresence';
 import { NexoLogo } from '../components/common/NexoLogo';
@@ -254,24 +254,42 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome, on
 
       {/* Header */}
       <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl border-b border-purple-100/70 dark:border-purple-950/60 z-30 shrink-0 safe-top">
-        {/* Stranger Profile preview button */}
-        <div
-          onClick={() => setShowProfilePreview(true)}
-          className="flex items-center gap-3 cursor-pointer group"
-        >
-          <div className="relative w-10 h-10 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shadow-sm transition-transform group-hover:scale-105">
-            {renderAvatar(partner.avatarUrl, 'w-full h-full')}
-            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#20C997] border-2 border-white dark:border-[#18121C]" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-sm font-bold text-[#17131A] dark:text-white group-hover:text-[#8B3FA3] transition-colors">
-                {partner.displayName}
-              </h2>
+        <div className="flex items-center gap-2">
+          {/* Back to Home Button */}
+          <button
+            onClick={() => {
+              if (status === 'partner_left') {
+                handleLeaveHome();
+              } else {
+                setShowLeaveModal(true);
+              }
+            }}
+            className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
+            title="Leave & Return to Home"
+            aria-label="Back to Home"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+
+          {/* Stranger Profile preview button */}
+          <div
+            onClick={() => setShowProfilePreview(true)}
+            className="flex items-center gap-2.5 cursor-pointer group"
+          >
+            <div className="relative w-10 h-10 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shadow-sm transition-transform group-hover:scale-105">
+              {renderAvatar(partner.avatarUrl, 'w-full h-full')}
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#20C997] border-2 border-white dark:border-[#18121C]" />
             </div>
-            <p className="text-[11px] text-[#20C997] font-medium flex items-center gap-1">
-              ● Online
-            </p>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm font-bold text-[#17131A] dark:text-white group-hover:text-[#8B3FA3] transition-colors">
+                  {partner.displayName}
+                </h2>
+              </div>
+              <p className="text-[11px] text-[#20C997] font-medium flex items-center gap-1">
+                ● Online
+              </p>
+            </div>
           </div>
         </div>
 

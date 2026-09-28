@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, forwardRef, useImperativeHandle } f
 import { cn, formatTime } from '../../lib/utils';
 import { TemporaryMessage, PersistentMessage, MessageReply } from '@shared/types';
 import { renderAvatar } from '../../lib/avatars';
-import { Reply, Trash2, Camera, Clock, Copy, Flag, Check } from 'lucide-react';
+import { Reply, Trash2, Clock, Copy, Flag, Check } from 'lucide-react';
 import { nexoToast } from '../../lib/toast';
 
 interface ChatMessageListProps {
@@ -92,18 +92,6 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
         </div>
       ) : (
         messages.map((msg) => {
-          // Screenshot Notice Event
-          if ((msg as any).type === 'screenshot') {
-            return (
-              <div key={msg.id} className="flex justify-center my-2 select-none animate-in fade-in">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-xs">
-                  <Camera className="w-3.5 h-3.5" />
-                  <span>📸 Screenshot taken in chat</span>
-                </span>
-              </div>
-            );
-          }
-
           const isMe = msg.senderId === currentUserId;
           const time = 'timestamp' in msg ? msg.timestamp : msg.createdAt;
           const senderDisplayName = isMe ? 'You' : partnerName;
@@ -399,22 +387,22 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-sm sm:max-w-md bg-white dark:bg-[#18121C] rounded-t-3xl sm:rounded-3xl border-t sm:border border-purple-100 dark:border-purple-900/60 shadow-2xl px-4 pt-2.5 pb-6 sm:pb-4 z-10 animate-in slide-in-from-bottom duration-200 safe-bottom">
-        {/* Sleek bottom sheet drag handle for mobile & clean top anchor */}
-        <div className="w-10 h-1 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mb-2.5" />
+      <div className="relative w-full max-w-md bg-white dark:bg-[#18121C] rounded-t-3xl sm:rounded-3xl border-t sm:border border-purple-100 dark:border-purple-900/60 shadow-2xl px-5 pt-3 pb-8 sm:pb-5 z-10 animate-in slide-in-from-bottom duration-200 safe-bottom">
+        {/* Sleek bottom sheet pull handle for mobile */}
+        <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-3.5" />
 
-        {/* Quick Reactions Bar - Compact and tight */}
+        {/* Quick Reactions Bar - Generous and easy to tap on mobile */}
         {!isDeleted && (
-          <div className="flex items-center justify-around py-1.5 px-2 mb-2 bg-purple-50/90 dark:bg-purple-950/50 rounded-2xl border border-purple-100 dark:border-purple-900/50">
+          <div className="flex items-center justify-around py-2.5 px-3 mb-3 bg-purple-50/90 dark:bg-purple-950/60 rounded-2xl border border-purple-100 dark:border-purple-900/50">
             {QUICK_REACTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => onReaction(emoji)}
-                className="text-2xl hover:scale-130 active:scale-95 transition-transform p-1 rounded-xl"
+                className="text-3xl hover:scale-130 active:scale-90 transition-transform p-1.5 rounded-xl cursor-pointer"
               >
                 {emoji}
               </button>
@@ -422,8 +410,8 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
           </div>
         )}
 
-        {/* Action Items */}
-        <div className="space-y-0.5">
+        {/* Action Items - Comfortable touch targets for mobile */}
+        <div className="space-y-1">
           {!isDeleted && (
             <button
               onClick={() =>
@@ -433,50 +421,50 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
                   content: message.content,
                 })
               }
-              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2.5 transition-colors"
+              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-[#8B3FA3] flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Reply className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              <span>Reply</span>
+              <Reply className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
+              <span className="text-[14px]">Reply</span>
             </button>
           )}
 
           {!isDeleted && (
             <button
               onClick={handleCopy}
-              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2.5 transition-colors"
+              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-[#8B3FA3] flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Copy className="w-4 h-4 text-gray-500" />
-              <span>Copy</span>
+              <Copy className="w-5 h-5 text-gray-500 shrink-0" />
+              <span className="text-[14px]">Copy</span>
             </button>
           )}
 
           {!isEphemeral && (
             <button
               onClick={() => onDelete(false)}
-              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 flex items-center gap-2.5 transition-colors"
+              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Trash2 className="w-4 h-4 text-red-500" />
-              <span>Delete for me</span>
+              <Trash2 className="w-5 h-5 text-red-500 shrink-0" />
+              <span className="text-[14px]">Delete for me</span>
             </button>
           )}
 
           {!isEphemeral && isMe && !isDeleted && (
             <button
               onClick={() => onDelete(true)}
-              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2.5 transition-colors"
+              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Trash2 className="w-4 h-4 text-red-500" />
-              <span>Delete for everyone</span>
+              <Trash2 className="w-5 h-5 text-red-500 shrink-0" />
+              <span className="text-[14px]">Delete for everyone</span>
             </button>
           )}
 
           {!isMe && (
             <button
               onClick={onReport}
-              className="w-full py-2.5 px-3.5 rounded-xl text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2.5 transition-colors"
+              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-[#8B3FA3] flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Flag className="w-4 h-4 text-amber-500" />
-              <span>Report</span>
+              <Flag className="w-5 h-5 text-amber-500 shrink-0" />
+              <span className="text-[14px]">Report</span>
             </button>
           )}
         </div>

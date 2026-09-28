@@ -9,7 +9,7 @@ import { ReportModal } from '../components/modals/ReportModal';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useVisualViewport } from '../hooks/useVisualViewport';
-import { ArrowLeft, MoreVertical, Clock, Camera, Trash2, Ban, Flag } from 'lucide-react';
+import { ArrowLeft, MoreVertical, Clock, Trash2, Ban, Flag } from 'lucide-react';
 import { nexoToast } from '../lib/toast';
 import { formatLastSeen } from '../lib/utils';
 
@@ -30,7 +30,6 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
     subscribeToMessages,
     sendFriendMessage,
     deleteMessage,
-    sendScreenshotNotice,
     friendPresenceMap,
     watchFriendPresence,
     removeFriend,
@@ -74,30 +73,6 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
       markMessagesAsRead(conversationId, friendship.friendId);
     }
   }, [conversationId, friendship.friendId, messages, markMessagesAsRead]);
-
-  // 4. Screenshot Detection (Best-effort web heuristic)
-  const triggerScreenshotAlert = useCallback(() => {
-    sendScreenshotNotice(conversationId, friendship.friendId);
-    nexoToast.show('📸 Screenshot notice posted to chat');
-  }, [conversationId, friendship.friendId, sendScreenshotNotice]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // PrintScreen key
-      if (e.key === 'PrintScreen') {
-        triggerScreenshotAlert();
-      }
-      // Mac Cmd+Shift+3, Cmd+Shift+4, or Windows Win+Shift+S
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === '3' || e.key === '4' || e.key === 'S' || e.key === 's')) {
-        triggerScreenshotAlert();
-      }
-    };
-
-    window.addEventListener('keyup', handleKeyDown);
-    return () => {
-      window.removeEventListener('keyup', handleKeyDown);
-    };
-  }, [triggerScreenshotAlert]);
 
   const handleSend = (content: string, replyTo?: MessageReply) => {
     sendFriendMessage(friendship.friendId, content, conversationId, replyTo);
@@ -180,16 +155,6 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
 
         {/* Header Right Actions */}
         <div className="flex items-center gap-1">
-          {/* Screenshot notice quick button */}
-          <button
-            onClick={triggerScreenshotAlert}
-            className="p-2 rounded-xl text-gray-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors btn-press"
-            title="Post screenshot notice"
-            aria-label="Screenshot notice"
-          >
-            <Camera className="w-4 h-4" />
-          </button>
-
           {/* Options Menu */}
           <div className="relative">
             <button
@@ -205,16 +170,6 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
                 <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-[#1C1622] rounded-xl shadow-xl border border-purple-100 dark:border-purple-900/60 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <button
-                    onClick={() => {
-                      setShowMenu(false);
-                      triggerScreenshotAlert();
-                    }}
-                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-600 dark:hover:text-amber-400 flex items-center gap-2"
-                  >
-                    <Camera className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Report Screenshot</span>
-                  </button>
 
                   <button
                     onClick={() => {

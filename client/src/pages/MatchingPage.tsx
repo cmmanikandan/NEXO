@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Radio, Sparkles } from 'lucide-react';
+import { X, Radio, Sparkles, ArrowLeft } from 'lucide-react';
 import { NexoLogo } from '../components/common/NexoLogo';
 import { useAuthStore } from '../store/useAuthStore';
 import { renderAvatar } from '../lib/avatars';
@@ -25,12 +25,21 @@ export const MatchingPage: React.FC<MatchingPageProps> = ({ onCancel }) => {
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col justify-between items-center p-6 sm:p-10 bg-[#FAF8FC] dark:bg-[#0F0B12] max-w-lg mx-auto overflow-hidden">
-      {/* Top Header */}
+      {/* Top Header with Back Button */}
       <div className="w-full flex items-center justify-between safe-top">
+        <button
+          onClick={onCancel}
+          className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press flex items-center gap-1.5"
+          title="Back to Home"
+          aria-label="Back to Home"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          <span className="text-xs font-semibold hidden sm:inline">Back</span>
+        </button>
         <NexoLogo size="sm" />
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-[#20C997] text-xs font-bold border border-emerald-200/50 dark:border-emerald-800/40">
           <span className="w-2 h-2 rounded-full bg-[#20C997] animate-ping" />
-          <span>Searching live</span>
+          <span>Searching</span>
         </div>
       </div>
 

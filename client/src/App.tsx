@@ -141,10 +141,13 @@ export const App: React.FC = () => {
       const destView = e.state?.view || 'main';
       const destTab = e.state?.tab || 'home';
 
-      // Only cancel matching if user navigated away from random chat / matching
+      // If user navigated away from random chat / matching
       if (destView !== 'random_chat' && destView !== 'matching') {
-        if (useChatStore.getState().status === 'matching') {
-          cancelMatching();
+        const chatStore = useChatStore.getState();
+        if (chatStore.status === 'matching') {
+          chatStore.cancelMatching();
+        } else if (chatStore.status === 'in_chat') {
+          chatStore.leaveChat();
         }
       } else {
         // Prevent browser back button from unexpectedly throwing user into matching screen
@@ -152,6 +155,7 @@ export const App: React.FC = () => {
         if (chatStatus !== 'in_chat' && chatStatus !== 'matching') {
           setView('main');
           setCurrentTab(currentTab === 'friends' ? 'friends' : 'chats');
+          window.history.replaceState({ view: 'main', tab: currentTab === 'friends' ? 'friends' : 'chats' }, '');
           return;
         }
       }
@@ -343,7 +347,9 @@ export const App: React.FC = () => {
 
   const handleCancelMatching = () => {
     cancelMatching();
-    goBack();
+    setView('main');
+    setCurrentTab('home');
+    window.history.replaceState({ tab: 'home', view: 'main' }, '');
   };
 
   const handleOpenFriendChat = (friendship: Friendship) => {
@@ -376,8 +382,11 @@ export const App: React.FC = () => {
     return (
       <RandomChatPage
         onReturnHome={() => {
+          useChatStore.getState().cancelMatching();
+          useChatStore.getState().leaveChat();
           setView('main');
           setCurrentTab('home');
+          window.history.replaceState({ tab: 'home', view: 'main' }, '');
         }}
         onOpenFriendChat={handleOpenFriendChat}
       />
