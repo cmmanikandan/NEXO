@@ -40,27 +40,62 @@ export function registerWithSocket(profile: UserProfile | null, token: string | 
   socket.emit('user:init', { token: token || 'anon', userProfile: publicProf });
 }
 
+function getInitialCachedUser(): { user: UserProfile | null; token: string | null } {
+  try {
+    const cachedToken = localStorage.getItem('nexo_anon_token');
+    const cachedUserJson =
+      localStorage.getItem('nexo_cached_user') ||
+      (cachedToken ? localStorage.getItem(`nexo_cached_profile_${cachedToken}`) : null);
+
+    if (cachedUserJson) {
+      const user = JSON.parse(cachedUserJson);
+      return { user, token: cachedToken || user.id };
+    }
+  } catch (e) {
+    // ignore
+  }
+  return { user: null, token: null };
+}
+
+const initialCached = getInitialCachedUser();
+if (initialCached.token) {
+  api.setToken(initialCached.token);
+}
+if (initialCached.user) {
+  useProfileCache.getState().upsertProfile(initialCached.user);
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
-  user: null,
-  token: null,
-  isLoading: true,
-  isInitialized: false,
+  user: initialCached.user,
+  token: initialCached.token,
+  isLoading: !initialCached.user,
+  isInitialized: Boolean(initialCached.user),
   hasCompletedOnboarding: localStorage.getItem('nexo_onboarded') === 'true',
   onlineCount: 1,
   termsStatus: null,
 
   initAuth: async () => {
-    try {
-      set({ isLoading: true });
+    const hadInitialProfile = Boolean(get().user);
 
-      // 1. Get anonymous token (Firebase Anonymous Auth)
+    try {
+      if (!hadInitialProfile) {
+        set({ isLoading: true });
+      }
+
+      // 1. Get anonymous token (Firebase Anonymous Auth with fast timeout)
       const { token } = await getAnonymousToken();
       api.setToken(token);
 
-      const res = await api.getProfile();
-      const profile = res.profile; // Always trust server — never merge localStorage over it
+      // 2. Fetch server profile with 3000ms timeout to avoid blocking on Render cold-start
+      const res = await api.getProfile(3000);
+      const profile = res.profile;
 
-      // Seamless flow: Terms & Safety rules are agreed by default upon joining
+      // Always cache latest profile and token for instantaneous reload
+      localStorage.setItem('nexo_cached_user', JSON.stringify(profile));
+      localStorage.setItem(`nexo_cached_profile_${profile.id}`, JSON.stringify(profile));
+      localStorage.setItem(`nexo_cached_profile_${token}`, JSON.stringify(profile));
+      localStorage.setItem('nexo_anon_token', token);
+
       localStorage.setItem(`nexo_terms_accepted_${profile.id}`, CURRENT_TERMS_VERSION);
       localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
       api.acceptTerms(CURRENT_TERMS_VERSION).catch(() => {});
@@ -99,18 +134,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // 4. Connect & Register with Socket.IO
       registerWithSocket(profile, token);
     } catch (err) {
-      console.error('Failed to initialize NEXO auth session:', err);
-      // Graceful fallback for mock local experience: ensure each browser tab/instance has a distinct identity
-      let localToken = localStorage.getItem('nexo_anon_token');
+      console.warn('Network auth initialization delayed/offline, activating instant cached/local session:', err);
+
+      // Graceful fallback for instant launch
+      const currentUser = get().user;
+      let localToken = get().token || localStorage.getItem('nexo_anon_token');
       if (!localToken) {
         localToken = `local-${Math.floor(1000 + Math.random() * 9000)}-${Date.now()}`;
         localStorage.setItem('nexo_anon_token', localToken);
       }
       api.setToken(localToken);
 
-      const cachedKey = `nexo_cached_profile_${localToken}`;
-      const cached = localStorage.getItem(cachedKey);
-      let fallbackUser: UserProfile = {
+      let fallbackUser: UserProfile = currentUser || {
         id: localToken,
         anonymousNumber: Math.floor(1000 + Math.random() * 9000),
         displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
@@ -123,14 +158,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-      if (cached) {
-        try {
-          fallbackUser = { ...fallbackUser, ...JSON.parse(cached) };
-        } catch (e) {
-          // ignore
+
+      if (!currentUser) {
+        const cached = localStorage.getItem('nexo_cached_user') || localStorage.getItem(`nexo_cached_profile_${localToken}`);
+        if (cached) {
+          try {
+            fallbackUser = { ...fallbackUser, ...JSON.parse(cached) };
+          } catch (e) {
+            // ignore
+          }
         }
       }
 
+      localStorage.setItem('nexo_cached_user', JSON.stringify(fallbackUser));
+      localStorage.setItem(`nexo_cached_profile_${fallbackUser.id}`, JSON.stringify(fallbackUser));
       localStorage.setItem(`nexo_terms_accepted_${fallbackUser.id}`, CURRENT_TERMS_VERSION);
       localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
 
@@ -251,6 +292,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         // 3. Update centralized profile cache and storage
         useProfileCache.getState().upsertProfile(publicProf);
+        localStorage.setItem('nexo_cached_user', JSON.stringify(activeProfile));
         localStorage.setItem(`nexo_cached_profile_${activeProfile.id}`, JSON.stringify(activeProfile));
 
         // 4. Re-register with socket so server has the latest profile
@@ -279,6 +321,15 @@ socket.on('connect', () => {
   if (state.user) {
     registerWithSocket(state.user, state.token);
   }
+  // Silently re-sync with server once connection is established (ensures fresh data after Render cold start)
+  api.getProfile(5000).then((res) => {
+    if (res?.profile) {
+      useAuthStore.setState({ user: res.profile });
+      localStorage.setItem('nexo_cached_user', JSON.stringify(res.profile));
+      localStorage.setItem(`nexo_cached_profile_${res.profile.id}`, JSON.stringify(res.profile));
+      useProfileCache.getState().upsertProfile(res.profile);
+    }
+  }).catch(() => {});
 });
 
 // Always listen for real-time online people count

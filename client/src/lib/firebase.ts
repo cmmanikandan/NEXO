@@ -66,22 +66,52 @@ if (hasValidConfig) {
 // ─── Anonymous Auth ───────────────────────────────────────────────────────────
 
 /**
- * Returns a stable Firebase anonymous UID + ID token.
- * Falls back to a local ephemeral ID when Firebase is not configured.
+ * Returns a stable Firebase anonymous UID + ID token with fast failover.
+ * Falls back to a local ephemeral ID when Firebase is not configured or slow.
  */
 export async function getAnonymousToken(): Promise<{ token: string; uid: string }> {
+  const existingLocal = localStorage.getItem('nexo_anon_token');
+
   if (auth) {
     try {
-      const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
-      const token = await user.getIdToken();
-      return { token, uid: user.uid };
+      // 1. Wait briefly for persisted auth state (up to 1000ms)
+      if (typeof (auth as any).authStateReady === 'function') {
+        await Promise.race([
+          (auth as any).authStateReady(),
+          new Promise((resolve) => setTimeout(resolve, 1000)),
+        ]);
+      }
+
+      // 2. If already signed in, get token immediately
+      let user = auth.currentUser;
+      if (!user) {
+        // Sign in anonymously with 2000ms timeout
+        const signInPromise = signInAnonymously(auth).then((cred) => cred.user);
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Firebase auth timeout')), 2000)
+        );
+        user = await Promise.race([signInPromise, timeoutPromise]);
+      }
+
+      if (user) {
+        const token = await Promise.race([
+          user.getIdToken(),
+          new Promise<string>((_, reject) =>
+            setTimeout(() => reject(new Error('getIdToken timeout')), 2000)
+          ),
+        ]);
+        if (token) {
+          localStorage.setItem('nexo_anon_token', token);
+          return { token, uid: user.uid };
+        }
+      }
     } catch (err) {
-      console.warn('[NEXO Firebase] anon sign-in failed, using local fallback:', err);
+      console.warn('[NEXO Firebase] anon sign-in failed or timed out, using local fallback:', err);
     }
   }
 
-  // Local fallback (no Firebase)
-  let localId = localStorage.getItem('nexo_anon_token');
+  // Local fallback (no Firebase or timed out)
+  let localId = existingLocal;
   if (!localId) {
     localId = `local-${Math.floor(1000 + Math.random() * 9000)}-${Date.now()}`;
     localStorage.setItem('nexo_anon_token', localId);

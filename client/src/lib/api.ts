@@ -22,6 +22,18 @@ const getBackendUrl = () => {
 
 const API_BASE_URL = getBackendUrl();
 
+// Early background ping to pre-warm cold Render instance
+export function wakeUpServer(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      fetch(`${API_BASE_URL}/health`, { mode: 'no-cors' }).catch(() => {});
+    }
+  } catch {
+    // ignore
+  }
+}
+wakeUpServer();
+
 class ApiClient {
   private token: string | null = null;
 
@@ -29,32 +41,46 @@ class ApiClient {
     this.token = token;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private async request<T>(endpoint: string, options: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
+    const { timeoutMs = 8000, ...fetchOptions } = options;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...(options.headers as Record<string, string>),
+      ...(fetchOptions.headers as Record<string, string>),
     };
 
     if (this.token) {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers,
-    });
+    try {
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...fetchOptions,
+        headers,
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(errorBody.error || `HTTP error ${response.status}`);
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({ error: 'Request failed' }));
+        throw new Error(errorBody.error || `HTTP error ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (err: any) {
+      if (err.name === 'AbortError') {
+        throw new Error(`Request timeout (${timeoutMs}ms) for ${endpoint}`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    return response.json();
   }
 
   // Profile
-  async getProfile(): Promise<{ profile: UserProfile }> {
-    return this.request('/api/profile');
+  async getProfile(timeoutMs: number = 3500): Promise<{ profile: UserProfile }> {
+    return this.request('/api/profile', { timeoutMs });
   }
 
   async updateProfile(data: Partial<Pick<UserProfile, 'displayName' | 'avatarUrl' | 'bio' | 'interests'>>): Promise<{ profile: UserProfile }> {

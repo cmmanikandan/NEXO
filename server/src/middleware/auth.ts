@@ -61,13 +61,15 @@ export async function resolveFirebaseUid(token: string): Promise<string> {
   // 1. Attempt verification with Firebase Admin if initialized
   if (firebaseInitialized) {
     try {
-      const decoded = await admin.auth().verifyIdToken(cleanToken);
+      const decoded = await Promise.race([
+        admin.auth().verifyIdToken(cleanToken),
+        new Promise<any>((_, reject) => setTimeout(() => reject(new Error('verifyIdToken timeout')), 2500)),
+      ]);
       if (decoded && decoded.uid) {
         return decoded.uid;
       }
     } catch (err) {
-      // If verifyIdToken fails (e.g. offline, local dev, or certificate network timeout),
-      // gracefully proceed to extract UID directly from token payload below
+      // If verifyIdToken fails or times out, gracefully proceed to extract UID directly from token payload below
     }
   }
 

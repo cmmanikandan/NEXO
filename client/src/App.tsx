@@ -341,12 +341,14 @@ export const App: React.FC = () => {
 
   // Handle splash loaded - Check onboarding and profile wizard
   const handleSplashLoaded = () => {
-    const userId = useAuthStore.getState().user?.id || '';
+    const authState = useAuthStore.getState();
+    const userId = authState.user?.id || '';
+    const isOnboarded = authState.hasCompletedOnboarding || localStorage.getItem('nexo_onboarded') === 'true';
     const userWizardDone =
-      localStorage.getItem(`nexo_wizard_completed_${userId}`) === 'true' ||
+      (userId && localStorage.getItem(`nexo_wizard_completed_${userId}`) === 'true') ||
       localStorage.getItem('nexo_wizard_completed') === 'true';
 
-    if (!hasCompletedOnboarding) {
+    if (!isOnboarded) {
       setView('onboarding');
     } else if (!userWizardDone) {
       setView('profile_wizard');

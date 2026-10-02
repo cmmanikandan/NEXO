@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { NexoLogo } from '../components/common/NexoLogo';
 import { useAuthStore } from '../store/useAuthStore';
 import { ShieldCheck } from 'lucide-react';
@@ -9,26 +9,66 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
   const initAuth = useAuthStore((state) => state.initAuth);
+  const [isExiting, setIsExiting] = useState(false);
+  const dismissedRef = useRef(false);
 
   useEffect(() => {
-    let finishTimer: ReturnType<typeof setTimeout>;
+    let fallbackTimer: ReturnType<typeof setTimeout>;
+    let exitTimer: ReturnType<typeof setTimeout>;
+
+    const dismiss = () => {
+      if (dismissedRef.current) return;
+      dismissedRef.current = true;
+      setIsExiting(true);
+      exitTimer = setTimeout(() => {
+        onLoaded();
+      }, 180);
+    };
+
+    // Hard ceiling: Splash screen will NEVER delay longer than 1200ms
+    fallbackTimer = setTimeout(() => {
+      dismiss();
+    }, 1200);
 
     const run = async () => {
-      await initAuth();
-      finishTimer = setTimeout(() => {
-        onLoaded();
-      }, 1500);
+      // 650ms min presentation ensures smooth brand animation without annoying wait
+      const minDisplayPromise = new Promise((resolve) => setTimeout(resolve, 650));
+      const authPromise = initAuth().catch((err) => {
+        console.warn('Splash auth background warning:', err);
+      });
+
+      // Dismiss as soon as both min animation time and auth finish
+      await Promise.all([minDisplayPromise, authPromise]);
+      dismiss();
     };
 
     run();
 
     return () => {
-      clearTimeout(finishTimer);
+      dismissedRef.current = true;
+      clearTimeout(fallbackTimer);
+      clearTimeout(exitTimer);
     };
   }, [initAuth, onLoaded]);
 
+  // Tap-to-enter skip handler for immediate bypass
+  const handleTapToEnter = () => {
+    if (!dismissedRef.current) {
+      dismissedRef.current = true;
+      setIsExiting(true);
+      setTimeout(() => {
+        onLoaded();
+      }, 120);
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-between p-8 sm:p-10 bg-[#FAF8FC] dark:bg-[#0D0A10] transition-colors duration-500 overflow-hidden select-none">
+    <div
+      onClick={handleTapToEnter}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-between p-8 sm:p-10 bg-[#FAF8FC] dark:bg-[#0D0A10] transition-opacity duration-200 overflow-hidden select-none cursor-pointer ${
+        isExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+    >
       {/* Extremely subtle atmospheric purple & cyan ambient glow - no white, clean & premium */}
       <div
         className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[480px] h-[340px] sm:h-[480px] rounded-full bg-[#6B1E74]/15 dark:bg-[#6B1E74]/20 blur-[100px] pointer-events-none -z-10"
