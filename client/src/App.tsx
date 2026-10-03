@@ -7,6 +7,7 @@ import { socket } from './lib/socket';
 import { Friendship } from '@shared/types';
 import { sendPushNotification, requestNotificationPermission } from './lib/notifications';
 import { NexoToastContainer } from './components/common/NexoToastContainer';
+import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { nexoToast } from './store/useToastStore';
 
 // Layout
@@ -521,6 +522,9 @@ export const App: React.FC = () => {
 
       {/* Global RCONNECT Floating Notification / Toast Container */}
       <NexoToastContainer position="global" />
+
+      {/* Down / Bottom PWA Install Banner */}
+      <PwaInstallBanner />
     </div>
   );
 };
