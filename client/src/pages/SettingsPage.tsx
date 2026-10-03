@@ -11,9 +11,12 @@ import {
   UserCheck,
   FileText,
   AlertTriangle,
+  Download,
 } from 'lucide-react';
 import { useThemeStore } from '../store/useThemeStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { usePwaInstall } from '../hooks/usePwaInstall';
+import { PwaInstallModal } from '../components/modals/PwaInstallModal';
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -36,6 +39,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 }) => {
   const { theme, setTheme } = useThemeStore();
   const user = useAuthStore((state) => state.user);
+  const { isInstalled, installApp, showGuide, setShowGuide, hasNativePrompt, isIOS, isAndroid } = usePwaInstall();
+  const defaultPlatform = isIOS ? 'ios' : isAndroid ? 'android' : 'desktop';
 
   return (
     <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12 select-none">
@@ -55,6 +60,37 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       </div>
 
       <div className="space-y-6">
+        {/* App Installation */}
+        {!isInstalled && (
+          <div>
+            <h2 className="text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider mb-2.5 px-1">
+              App Installation
+            </h2>
+            <div className="p-4 rounded-r-card bg-gradient-to-r from-[#FFF0EB] to-white dark:from-[#222225] dark:to-[#19191B] border border-[#FF5A36]/30 shadow-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FF5A36] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <Download className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold text-[#171717] dark:text-[#F5F5F5] truncate">
+                    Install RConnect PWA
+                  </p>
+                  <p className="text-xs text-[#737373] dark:text-[#A1A1AA]">
+                    Add to home screen for fullscreen & fast access
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={installApp}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF5A36] to-[#E04826] hover:from-[#E04826] hover:to-[#C93A20] text-white text-xs font-bold shadow-md active:scale-95 transition-all shrink-0"
+              >
+                Install
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Appearance Section */}
         <div>
           <h2 className="text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider mb-2.5 px-1">
@@ -257,6 +293,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         </div>
       </div>
+
+      <PwaInstallModal
+        isOpen={showGuide}
+        onClose={() => setShowGuide(false)}
+        onNativeInstall={installApp}
+        hasNativePrompt={hasNativePrompt}
+        defaultPlatform={defaultPlatform}
+      />
     </div>
   );
 };

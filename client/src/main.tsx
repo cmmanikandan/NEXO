@@ -5,7 +5,7 @@ import './index.css';
 
 // Register service worker for PWA installability & offline support
 if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-  window.addEventListener('load', () => {
+  const initSW = () => {
     navigator.serviceWorker
       .register('/sw.js')
       .then((reg) => {
@@ -15,7 +15,7 @@ if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || wi
           if (installingWorker) {
             installingWorker.onstatechange = () => {
               if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                console.log('New content available; please refresh.');
+                console.log('New RConnect update available.');
               }
             };
           }
@@ -24,7 +24,13 @@ if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || wi
       .catch((err) => {
         console.warn('PWA service worker registration failed:', err);
       });
-  });
+  };
+
+  if (document.readyState === 'complete') {
+    initSW();
+  } else {
+    window.addEventListener('load', initSW);
+  }
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

@@ -1,7 +1,7 @@
 {
   "name": "RConnect",
   "short_name": "RConnect",
-  "description": "Meet Random. Connect Real.",
+  "description": "Meet Random. Connect Real. Instant connections and real-time chat.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -9,6 +9,7 @@
   "background_color": "#FFFAF8",
   "theme_color": "#FF5A36",
   "orientation": "portrait",
+  "categories": ["social", "entertainment"],
   "icons": [
     {
       "src": "/pwa-192.png",
@@ -45,5 +46,36 @@
       "type": "image/png"
     }
   ],
-  "categories": ["social", "entertainment"]
+  "screenshots": [
+    {
+      "src": "/welcome/chat-freely.png",
+      "sizes": "1536x1024",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Chat freely with instant connections on RConnect"
+    },
+    {
+      "src": "/welcome/meet-new-people.png",
+      "sizes": "1480x1062",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Meet new people and build genuine connections"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start Chat",
+      "short_name": "Chat",
+      "description": "Start matching and chatting immediately",
+      "url": "/",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Friends",
+      "short_name": "Friends",
+      "description": "View friend list and messages",
+      "url": "/?tab=friends",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    }
+  ]
 }

@@ -1,10 +1,12 @@
 import React from 'react';
-import { Home, User, Moon, Sun } from 'lucide-react';
+import { Home, User, Moon, Sun, Download } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { RConnectLogo } from '../common/RConnectLogo';
 import { renderAvatar } from '../../lib/avatars';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useThemeStore } from '../../store/useThemeStore';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
+import { PwaInstallModal } from '../modals/PwaInstallModal';
 
 export type TabType = 'home' | 'profile';
 
@@ -19,6 +21,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 }) => {
   const user = useAuthStore((state) => state.user);
   const { resolvedTheme, toggleTheme } = useThemeStore();
+  const { isInstalled, installApp, showGuide, setShowGuide, hasNativePrompt } = usePwaInstall();
 
   const navItems: { id: TabType; label: string; icon: any; badge?: number }[] = [
     { id: 'home', label: 'Home', icon: Home },
@@ -26,6 +29,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   ];
 
   return (
+    <>
     <aside className="hidden md:flex flex-col w-64 lg:w-72 h-screen sticky top-0 border-r border-[#EDE7E3] dark:border-[#2A2A2D] bg-white dark:bg-[#19191B] p-5 justify-between shrink-0">
       <div>
         {/* Brand Header */}
@@ -70,8 +74,23 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         </nav>
       </div>
 
-      {/* Footer / User Profile & Theme switch */}
+      {/* Footer / Install App, User Profile & Theme switch */}
       <div className="space-y-3 pt-4 border-t border-[#EDE7E3] dark:border-[#2A2A2D]">
+        {!isInstalled && (
+          <button
+            onClick={installApp}
+            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#FFF0EB] to-[#FFE3DB] dark:from-[#222225] dark:to-[#2B2B2F] border border-[#FF5A36]/30 hover:border-[#FF5A36] text-[#FF5A36] dark:text-[#FF7A59] font-bold text-xs transition-all shadow-xs group btn-press"
+          >
+            <div className="flex items-center gap-2">
+              <Download className="w-4 h-4 text-[#FF5A36] group-hover:scale-110 transition-transform" />
+              <span>Install Desktop App</span>
+            </div>
+            <span className="text-[10px] uppercase font-extrabold px-1.5 py-0.5 rounded-md bg-[#FF5A36] text-white">
+              PWA
+            </span>
+          </button>
+        )}
+
         <div className="flex items-center justify-between px-2">
           <span className="text-xs font-semibold text-[#737373] dark:text-[#A1A1AA]">Theme</span>
           <button
@@ -102,6 +121,15 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         )}
       </div>
     </aside>
+
+    <PwaInstallModal
+      isOpen={showGuide}
+      onClose={() => setShowGuide(false)}
+      onNativeInstall={installApp}
+      hasNativePrompt={hasNativePrompt}
+      defaultPlatform="desktop"
+    />
+    </>
   );
 };
 
