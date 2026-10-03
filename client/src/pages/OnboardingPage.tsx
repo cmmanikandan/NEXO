@@ -79,15 +79,16 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ onComplete }) =>
 
         {/* Center Section: Illustration + Text */}
         <div className="flex-1 flex flex-col items-center justify-center text-center px-2 py-2 w-full my-auto overflow-hidden">
-          {/* Illustration Container */}
+          {/* Illustration Container — large, fills available space */}
           <div
             key={currentSlide}
-            className="w-full flex items-center justify-center max-h-[260px] animate-in fade-in duration-200 ease-out"
+            className="w-full flex items-center justify-center animate-in fade-in duration-200 ease-out"
+            style={{ height: 'clamp(200px, 40dvh, 340px)' }}
           >
             <img
               src={slide.image}
               alt={slide.alt}
-              className="w-auto h-auto max-w-[260px] sm:max-w-[300px] max-h-[200px] sm:max-h-[240px] object-contain select-none pointer-events-none drop-shadow-sm transition-all duration-300"
+              className="w-full h-full object-contain select-none pointer-events-none drop-shadow-md transition-all duration-300"
             />
           </div>
 

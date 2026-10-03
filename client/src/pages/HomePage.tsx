@@ -55,13 +55,18 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        {/* Hero Headings */}
+        {/* Hero Headings — cursive tagline */}
         <div className="space-y-1.5">
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[#171717] dark:text-[#F5F5F5] leading-tight font-sans">
-            Meet Random. <br />
-            <span className="text-[#FF5A36]">
-              Connect Real.
-            </span>
+          <h1
+            className="font-cursive-brand leading-tight"
+            style={{
+              fontWeight: 700,
+              fontSize: 'clamp(2rem, 8vw, 2.75rem)',
+              lineHeight: 1.15,
+            }}
+          >
+            <span className="text-[#171717] dark:text-[#F5F5F5]">Meet Random. </span>
+            <span className="text-[#FF5A36]">Connect Real.</span>
           </h1>
           <p className="text-sm text-[#737373] dark:text-[#A1A1AA] max-w-xs mx-auto leading-relaxed">
             Chat instantly with active strangers online. No registration or personal details needed.

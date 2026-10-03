@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import rconnectLogoAsset from '../assets/rconnect-logo.png';
+import rLogoAsset from '../assets/r-logo.png';
 import { useAuthStore } from '../store/useAuthStore';
 import { Lock } from 'lucide-react';
 
@@ -83,38 +83,43 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
       {/* Top placeholder for balanced vertical layout */}
       <div className="w-full h-6" aria-hidden="true" />
 
-      {/* Center Brand Presentation: Big Logo + Styled RCONNECT */}
+      {/* Center Brand Presentation: Big R Logo + Connect text */}
       <div className="flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-500 ease-out my-auto">
-        {/* Big Official RC Monogram Logo */}
-        <div className="relative mb-6 flex items-center justify-center">
+        {/* Big R Logo Icon */}
+        <div className="relative mb-4 flex items-center justify-center">
           <img
-            src={rconnectLogoAsset || '/rconnect-logo.png'}
-            alt="RConnect Logo"
-            className="h-28 sm:h-36 md:h-40 w-auto object-contain drop-shadow-xl transition-transform hover:scale-105"
+            src={rLogoAsset || '/r-logo.png'}
+            alt="R"
+            className="h-32 sm:h-40 md:h-44 w-auto object-contain drop-shadow-2xl transition-transform hover:scale-105"
             loading="eager"
           />
         </div>
 
-        {/* Brand Name: RConnect with stylish modern typography */}
+        {/* Brand Name: "Connect" in heavy Montserrat Black */}
         <h1
-          className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-none mb-2"
+          className="leading-none text-[#171717] dark:text-[#F5F5F5] mb-2"
           style={{
-            fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-            letterSpacing: '-0.03em',
+            fontFamily: "'Montserrat', 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif",
+            fontWeight: 900,
+            fontSize: 'clamp(2.5rem, 10vw, 4rem)',
+            letterSpacing: '-0.04em',
+            lineHeight: 1,
           }}
         >
-          <span className="text-[#FF5A36] font-black">R</span>
-          <span className="text-[#171717] dark:text-[#F5F5F5] font-bold">Connect</span>
+          Connect
         </h1>
 
-        {/* Primary Tagline in Elegant Cursive Font */}
+        {/* Primary Tagline — cursive, black + orange */}
         <p
-          className="text-2xl sm:text-3xl font-bold tracking-wide text-[#FF5A36] dark:text-[#FF7A59] mt-1"
+          className="font-cursive-brand mt-2 leading-snug"
           style={{
-            fontFamily: "'Caveat', 'Dancing Script', cursive, sans-serif",
+            fontWeight: 700,
+            fontSize: 'clamp(1.6rem, 6vw, 2.2rem)',
+            lineHeight: 1.2,
           }}
         >
-          Meet Random. Connect Real.
+          <span className="text-[#171717] dark:text-[#F5F5F5]">Meet Random. </span>
+          <span className="text-[#FF5A36]">Connect Real.</span>
         </p>
       </div>
 

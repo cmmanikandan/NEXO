@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
-import rconnectLogoAsset from '../../assets/rconnect-logo.png';
+import rLogoAsset from '../../assets/r-logo.png';
 
 export interface RConnectLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -23,84 +23,77 @@ export const RConnectLogo: React.FC<RConnectLogoProps> = ({
 }) => {
   const sizeMap = {
     sm: {
-      icon: 'h-6 sm:h-7 w-auto',
-      text: 'text-lg sm:text-xl',
-      gap: 'gap-2',
+      iconClass: 'h-[22px] sm:h-[26px] w-auto',
+      fontSize: '1.2rem',
+      gap: 'gap-[6px]',
       tagline: 'text-xs',
     },
     md: {
-      icon: 'h-7 sm:h-8 w-auto',
-      text: 'text-2xl sm:text-[25px]',
-      gap: 'gap-2',
+      iconClass: 'h-[26px] sm:h-[30px] w-auto',
+      fontSize: '1.45rem',
+      gap: 'gap-[7px]',
       tagline: 'text-sm',
     },
     lg: {
-      icon: 'h-11 sm:h-12 w-auto',
-      text: 'text-3xl sm:text-4xl',
-      gap: 'gap-2.5',
+      iconClass: 'h-[36px] sm:h-[42px] w-auto',
+      fontSize: '2rem',
+      gap: 'gap-[8px]',
       tagline: 'text-base',
     },
     xl: {
-      icon: 'h-16 sm:h-20 w-auto',
-      text: 'text-4xl sm:text-5xl',
-      gap: 'gap-3',
+      iconClass: 'h-[50px] sm:h-[60px] w-auto',
+      fontSize: '2.6rem',
+      gap: 'gap-[10px]',
       tagline: 'text-lg',
     },
   };
 
-  const currentSize = sizeMap[size];
+  const s = sizeMap[size];
+
+  const colorClass =
+    variant === 'white'
+      ? 'text-white'
+      : variant === 'dark'
+      ? 'text-[#171717]'
+      : variant === 'orange'
+      ? 'text-[#FF5A36]'
+      : 'text-[#171717] dark:text-[#F5F5F5]';
 
   return (
-    <div className={cn('inline-flex items-center select-none', currentSize.gap, className)}>
-      {/* Official Prominent RC Monogram Logo */}
+    <div className={cn('inline-flex items-center select-none', s.gap, className)}>
+      {/* Standalone R Logo Icon */}
       <img
-        src={rconnectLogoAsset || '/rconnect-logo.png'}
-        alt="RConnect"
+        src={rLogoAsset || '/r-logo.png'}
+        alt="R"
         className={cn(
-          currentSize.icon,
-          'object-contain shrink-0 drop-shadow-xs transition-transform',
+          s.iconClass,
+          'object-contain shrink-0 transition-transform',
           pulse && 'animate-pulse'
         )}
         loading="eager"
       />
 
-      {/* RConnect Wordmark with sleek modern tech typography */}
+      {/* "Connect" — Outfit SemiBold, stylish but not heavy */}
       {showWordmark && (
         <div className="flex flex-col justify-center">
-          <div className="flex items-center leading-none">
-            <span
-              className={cn(
-                'leading-none tracking-tight inline-flex items-baseline',
-                currentSize.text
-              )}
-              style={{
-                fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-                letterSpacing: '-0.03em',
-              }}
-            >
-              <span className="text-[#FF5A36] font-black">R</span>
-              <span
-                className={cn(
-                  'font-bold tracking-tight',
-                  variant === 'white'
-                    ? 'text-white'
-                    : variant === 'dark'
-                    ? 'text-[#171717]'
-                    : variant === 'orange'
-                    ? 'text-[#FF5A36]'
-                    : 'text-[#171717] dark:text-[#F5F5F5]'
-                )}
-              >
-                {casing === 'upper' ? 'CONNECT' : 'Connect'}
-              </span>
-            </span>
-          </div>
+          <span
+            className={cn('leading-none', colorClass)}
+            style={{
+              fontFamily: "'Outfit', 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif",
+              fontWeight: 600,
+              fontSize: s.fontSize,
+              letterSpacing: '-0.02em',
+              lineHeight: 1,
+            }}
+          >
+            {casing === 'upper' ? 'CONNECT' : 'Connect'}
+          </span>
 
           {showTagline && (
             <span
               className={cn(
                 'text-[#FF5A36] dark:text-[#FF7A59] mt-1 font-semibold tracking-wide',
-                currentSize.tagline
+                s.tagline
               )}
               style={{
                 fontFamily: "'Caveat', 'Dancing Script', cursive, sans-serif",

@@ -98,6 +98,12 @@
   transform: scale(0.97);
 }
 
+/* Cursive brand font — used for taglines */
+.font-cursive-brand,
+.font-cursive-brand * {
+  font-family: 'Caveat', 'Dancing Script', cursive !important;
+}
+
 /* Safe area insets for mobile */
 .safe-bottom {
   padding-bottom: max(16px, env(safe-area-inset-bottom));
