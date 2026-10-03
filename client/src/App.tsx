@@ -154,14 +154,14 @@ export const App: React.FC = () => {
         const chatStatus = useChatStore.getState().status;
         if (chatStatus !== 'in_chat' && chatStatus !== 'matching') {
           setView('main');
-          setCurrentTab(currentTab === 'friends' ? 'friends' : 'chats');
-          window.history.replaceState({ view: 'main', tab: currentTab === 'friends' ? 'friends' : 'chats' }, '');
+          setCurrentTab('home');
+          window.history.replaceState({ view: 'main', tab: 'home' }, '');
           return;
         }
       }
 
       setView(destView);
-      setCurrentTab(destTab);
+      setCurrentTab(destTab === 'profile' ? 'profile' : 'home');
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -234,7 +234,7 @@ export const App: React.FC = () => {
           if (senderFriend) {
             handleOpenFriendChat(senderFriend);
           } else {
-            navigateTab('chats');
+            navigateTab('home');
           }
         });
       }
@@ -248,7 +248,7 @@ export const App: React.FC = () => {
       handleNewRequest(req);
       const senderName = req.sender?.displayName || 'Someone';
       nexoToast.newRequest(senderName, () => {
-        navigateTab('friends');
+        navigateTab('home');
       });
       sendPushNotification('New Friend Request 👋', {
         body: `${senderName} sent you a friend request`,
@@ -380,7 +380,7 @@ export const App: React.FC = () => {
   const handleBackFromFriendChat = () => {
     setActiveFriendship(null);
     setView('main');
-    const returnTab = currentTab === 'friends' ? 'friends' : 'chats';
+    const returnTab = 'home';
     setCurrentTab(returnTab);
     window.history.replaceState({ view: 'main', tab: returnTab }, '');
   };
@@ -419,14 +419,14 @@ export const App: React.FC = () => {
         onBack={handleBackFromFriendChat}
         onBlockFriend={() => {
           setView('main');
-          setCurrentTab('friends');
+          setCurrentTab('home');
         }}
       />
     );
   }
 
   const renderFullPage = (content: React.ReactNode) => (
-    <div className="fixed inset-0 overflow-y-auto overscroll-contain bg-[#FAF8FC] dark:bg-[#0F0B12] z-20">
+    <div className="fixed inset-0 overflow-y-auto overscroll-contain bg-[#FFFAF8] dark:bg-[#0F0F10] text-[#171717] dark:text-[#F5F5F5] z-20">
       {content}
     </div>
   );
@@ -481,27 +481,6 @@ export const App: React.FC = () => {
   // Render tab content inside clean App Shell (Home & Profile)
   const renderTabContent = () => {
     switch (currentTab) {
-      case 'home':
-        return (
-          <HomePage
-            onStartMatching={handleStartMatching}
-            onOpenProfile={() => navigateTab('profile')}
-          />
-        );
-      case 'friends':
-        return (
-          <FriendsPage
-            onOpenFriendChat={handleOpenFriendChat}
-            onStartRandomChat={handleStartMatching}
-          />
-        );
-      case 'chats':
-        return (
-          <ChatsListPage
-            onOpenConversation={handleOpenFriendChat}
-            onStartRandomChat={handleStartMatching}
-          />
-        );
       case 'profile':
         return (
           <ProfilePage
@@ -510,6 +489,7 @@ export const App: React.FC = () => {
             onOpenSettings={() => navigateTo('settings')}
           />
         );
+      case 'home':
       default:
         return (
           <HomePage
@@ -521,8 +501,8 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-[#FAF8FC] dark:bg-[#0F0B12] text-[#110D16] dark:text-[#F8F6FA] transition-colors">
-      {/* Mobile Top Header */}
+    <div className="flex flex-col md:flex-row min-h-[100dvh] bg-[#FFFAF8] dark:bg-[#0F0F10] text-[#171717] dark:text-[#F5F5F5] transition-colors">
+      {/* Mobile Top Header: Logo on left (Home), Profile on right */}
       <TopMobileHeader
         currentTab={currentTab}
         onTabChange={(tab) => navigateTab(tab)}
@@ -539,7 +519,7 @@ export const App: React.FC = () => {
         {renderTabContent()}
       </main>
 
-      {/* Global NEXO Floating Notification / Toast Container */}
+      {/* Global RCONNECT Floating Notification / Toast Container */}
       <NexoToastContainer position="global" />
     </div>
   );

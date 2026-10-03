@@ -63,8 +63,8 @@ app.use('/api', apiLimiter);
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    app: 'NEXO Real-Time Server',
-    tagline: 'Meet. Chat. Next.',
+    app: 'RCONNECT Real-Time Server',
+    tagline: 'Meet Random. Connect Real.',
     online: matchmaker.getOnlineCount(),
     timestamp: new Date().toISOString(),
   });

@@ -1,92 +1,120 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
-import logoAsset from '../../assets/logo.png';
+import rconnectLogoAsset from '../../assets/rconnect-logo.png';
 
-interface NexoLogoProps {
+export interface RConnectLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showWordmark?: boolean;
+  showTagline?: boolean;
   pulse?: boolean;
   className?: string;
-  variant?: 'default' | 'white' | 'dark';
+  variant?: 'default' | 'white' | 'dark' | 'orange';
+  casing?: 'upper' | 'mixed';
 }
 
-export const NexoLogo: React.FC<NexoLogoProps> = ({
+export const RConnectLogo: React.FC<RConnectLogoProps> = ({
   size = 'md',
   showWordmark = true,
+  showTagline = false,
   pulse = false,
   className,
   variant = 'default',
+  casing = 'mixed',
 }) => {
   const sizeMap = {
-    sm: { icon: 'w-7 h-7 sm:w-8 sm:h-8', text: 'text-xl sm:text-2xl font-black tracking-tight', gap: 'gap-1.5' },
-    md: { icon: 'w-10 h-10', text: 'text-2xl font-black tracking-tight', gap: 'gap-2' },
-    lg: { icon: 'w-16 h-16', text: 'text-4xl font-black tracking-tight', gap: 'gap-2.5' },
-    xl: { icon: 'w-24 h-24', text: 'text-5xl font-black tracking-tight', gap: 'gap-3' },
+    sm: {
+      icon: 'h-6 sm:h-7 w-auto',
+      text: 'text-lg sm:text-xl',
+      gap: 'gap-2',
+      tagline: 'text-xs',
+    },
+    md: {
+      icon: 'h-7 sm:h-8 w-auto',
+      text: 'text-2xl sm:text-[25px]',
+      gap: 'gap-2',
+      tagline: 'text-sm',
+    },
+    lg: {
+      icon: 'h-11 sm:h-12 w-auto',
+      text: 'text-3xl sm:text-4xl',
+      gap: 'gap-2.5',
+      tagline: 'text-base',
+    },
+    xl: {
+      icon: 'h-16 sm:h-20 w-auto',
+      text: 'text-4xl sm:text-5xl',
+      gap: 'gap-3',
+      tagline: 'text-lg',
+    },
   };
 
+  const currentSize = sizeMap[size];
+
   return (
-    <div className={cn('inline-flex items-center', sizeMap[size].gap, className)}>
-      {/* Connected Emblem */}
-      <div className={cn('relative flex items-center justify-center shrink-0', pulse && 'animate-pulse')}>
-        <img
-          src={logoAsset || '/logo.png'}
-          alt="NEXO"
-          className={cn(
-            'object-contain select-none pointer-events-none transition-all',
-            // When in dark mode or variant is white, invert to brilliant white so it is never dark-on-dark
-            variant === 'white'
-              ? 'brightness-0 invert'
-              : 'dark:brightness-0 dark:invert',
-            sizeMap[size].icon
-          )}
-        />
+    <div className={cn('inline-flex items-center select-none', currentSize.gap, className)}>
+      {/* Official Prominent RC Monogram Logo */}
+      <img
+        src={rconnectLogoAsset || '/rconnect-logo.png'}
+        alt="RConnect"
+        className={cn(
+          currentSize.icon,
+          'object-contain shrink-0 drop-shadow-xs transition-transform',
+          pulse && 'animate-pulse'
+        )}
+        loading="eager"
+      />
 
-        {/* Crisp Vector 3D backup */}
-        <svg
-          viewBox="0 0 100 100"
-          className={cn(sizeMap[size].icon, 'hidden [&:only-child]:block')}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient id="nexo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#5B1B66" />
-              <stop offset="50%" stopColor="#8B3FA3" />
-              <stop offset="100%" stopColor="#20C997" />
-            </linearGradient>
-            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#8B3FA3" floodOpacity="0.4" />
-            </filter>
-          </defs>
-          <rect width="100" height="100" rx="30" fill="url(#nexo-grad)" filter="url(#glow)" />
-          {/* Futuristic N connection */}
-          <circle cx="28" cy="28" r="9" fill="#FFFFFF" />
-          <circle cx="28" cy="72" r="9" fill="#FFFFFF" />
-          <circle cx="72" cy="28" r="9" fill="#FFFFFF" />
-          <circle cx="72" cy="72" r="9" fill="#FFFFFF" />
-          <path d="M28 28V72L72 28V72" stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="50" cy="50" r="6" fill="#20C997" />
-        </svg>
-      </div>
-
+      {/* RConnect Wordmark with sleek modern tech typography */}
       {showWordmark && (
-        <div className="flex flex-col">
-          <span
-            className={cn(
-              'font-black select-none leading-none tracking-tight font-sans',
-              sizeMap[size].text,
-              variant === 'white'
-                ? 'text-white'
-                : variant === 'dark'
-                ? 'text-[#110D16]'
-                : 'bg-gradient-to-r from-[#5B1B66] via-[#7B2B88] to-[#8B3FA3] dark:from-[#FFFFFF] dark:via-[#F1E8F7] dark:to-[#C084FC] bg-clip-text text-transparent'
-            )}
-            style={{ letterSpacing: '-0.03em' }}
-          >
-            NEXO
-          </span>
+        <div className="flex flex-col justify-center">
+          <div className="flex items-center leading-none">
+            <span
+              className={cn(
+                'leading-none tracking-tight inline-flex items-baseline',
+                currentSize.text
+              )}
+              style={{
+                fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+                letterSpacing: '-0.03em',
+              }}
+            >
+              <span className="text-[#FF5A36] font-black">R</span>
+              <span
+                className={cn(
+                  'font-bold tracking-tight',
+                  variant === 'white'
+                    ? 'text-white'
+                    : variant === 'dark'
+                    ? 'text-[#171717]'
+                    : variant === 'orange'
+                    ? 'text-[#FF5A36]'
+                    : 'text-[#171717] dark:text-[#F5F5F5]'
+                )}
+              >
+                {casing === 'upper' ? 'CONNECT' : 'Connect'}
+              </span>
+            </span>
+          </div>
+
+          {showTagline && (
+            <span
+              className={cn(
+                'text-[#FF5A36] dark:text-[#FF7A59] mt-1 font-semibold tracking-wide',
+                currentSize.tagline
+              )}
+              style={{
+                fontFamily: "'Caveat', 'Dancing Script', cursive, sans-serif",
+              }}
+            >
+              Meet Random. Connect Real.
+            </span>
+          )}
         </div>
       )}
     </div>
   );
 };
+
+// Backward compatibility alias so all imports remain completely functional
+export const NexoLogo = RConnectLogo;
+export default RConnectLogo;

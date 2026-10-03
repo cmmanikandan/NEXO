@@ -1,12 +1,12 @@
 import React from 'react';
 import { Home, User, Moon, Sun } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { NexoLogo } from '../common/NexoLogo';
+import { RConnectLogo } from '../common/RConnectLogo';
 import { renderAvatar } from '../../lib/avatars';
 import { useAuthStore } from '../../store/useAuthStore';
-import { useFriendsStore } from '../../store/useFriendsStore';
 import { useThemeStore } from '../../store/useThemeStore';
-export type TabType = 'home' | 'friends' | 'chats' | 'profile';
+
+export type TabType = 'home' | 'profile';
 
 interface DesktopSidebarProps {
   currentTab: TabType;
@@ -18,11 +18,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onTabChange,
 }) => {
   const user = useAuthStore((state) => state.user);
-  const requests = useFriendsStore((state) => state.requests);
-  const conversations = useFriendsStore((state) => state.conversations);
   const { resolvedTheme, toggleTheme } = useThemeStore();
-
-  const totalUnreadChats = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
 
   const navItems: { id: TabType; label: string; icon: any; badge?: number }[] = [
     { id: 'home', label: 'Home', icon: Home },
@@ -30,11 +26,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   ];
 
   return (
-    <aside className="hidden md:flex flex-col w-64 lg:w-72 h-screen sticky top-0 border-r border-purple-100/70 dark:border-purple-950/60 bg-white/70 dark:bg-[#18121C]/60 backdrop-blur-xl p-5 justify-between shrink-0">
+    <aside className="hidden md:flex flex-col w-64 lg:w-72 h-screen sticky top-0 border-r border-[#EDE7E3] dark:border-[#2A2A2D] bg-white dark:bg-[#19191B] p-5 justify-between shrink-0">
       <div>
         {/* Brand Header */}
         <div className="flex items-center justify-between mb-8 px-2">
-          <NexoLogo size="md" />
+          <RConnectLogo size="md" showWordmark={true} />
         </div>
 
         {/* Main Navigation */}
@@ -48,14 +44,14 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
                 className={cn(
-                  'w-full flex items-center justify-between px-4 py-3 rounded-2xl font-medium text-sm transition-all btn-press text-left',
+                  'w-full flex items-center justify-between px-4 py-3 rounded-r-btn font-semibold text-sm transition-all btn-press text-left',
                   isActive
-                    ? 'bg-[#5B1B66] text-white shadow-md shadow-purple-950/10'
-                    : 'text-[#74707A] dark:text-[#AAA3B0] hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#5B1B66] dark:hover:text-white'
+                    ? 'bg-[#FF5A36] text-white shadow-xs'
+                    : 'text-[#737373] dark:text-[#A1A1AA] hover:bg-[#FFF0EB] dark:hover:bg-[#222225] hover:text-[#FF5A36] dark:hover:text-[#F5F5F5]'
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className={cn('w-5 h-5', isActive ? 'stroke-[2.5]' : 'stroke-[1.8]')} />
+                  <Icon className={cn('w-5 h-5', isActive ? 'stroke-[2.4]' : 'stroke-[1.9]')} />
                   <span>{item.label}</span>
                 </div>
                 {item.badge && item.badge > 0 ? (
@@ -75,12 +71,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       </div>
 
       {/* Footer / User Profile & Theme switch */}
-      <div className="space-y-3 pt-4 border-t border-purple-100/60 dark:border-purple-950/40">
+      <div className="space-y-3 pt-4 border-t border-[#EDE7E3] dark:border-[#2A2A2D]">
         <div className="flex items-center justify-between px-2">
-          <span className="text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0]">Theme</span>
+          <span className="text-xs font-semibold text-[#737373] dark:text-[#A1A1AA]">Theme</span>
           <button
             onClick={toggleTheme}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-purple-50 dark:bg-purple-950/40 text-[#5B1B66] dark:text-[#EEDCF5] hover:opacity-80 transition-opacity"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-[#FFF0EB] dark:bg-[#222225] text-[#FF5A36] dark:text-[#F5F5F5] hover:opacity-90 transition-opacity"
           >
             {resolvedTheme === 'dark' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
             <span className="capitalize">{resolvedTheme}</span>
@@ -90,15 +86,15 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         {user && (
           <button
             onClick={() => onTabChange('profile')}
-            className="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors text-left"
+            className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-[#FFF0EB] dark:hover:bg-[#222225] transition-colors text-left"
           >
-            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-purple-200 dark:border-purple-800">
+            <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-[#EDE7E3] dark:border-[#2A2A2D]">
               {renderAvatar(user.avatarUrl, 'w-full h-full')}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#17131A] dark:text-white truncate">{user.displayName}</p>
-              <p className="text-xs text-[#20C997] font-medium flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#20C997] inline-block" />
+              <p className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5] truncate">{user.displayName}</p>
+              <p className="text-xs text-[#22C55E] font-medium flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] inline-block" />
                 Online
               </p>
             </div>
@@ -108,3 +104,5 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     </aside>
   );
 };
+
+export default DesktopSidebar;

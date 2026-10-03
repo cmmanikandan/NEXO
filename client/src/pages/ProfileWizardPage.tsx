@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { AVATAR_OPTIONS, renderAvatar, AvatarGender } from '../lib/avatars';
 import { useAuthStore } from '../store/useAuthStore';
 import { Sparkles, ArrowRight, ArrowLeft, Check, AlertCircle } from 'lucide-react';
-import { NexoLogo } from '../components/common/NexoLogo';
+import { RConnectLogo } from '../components/common/RConnectLogo';
+import { OrangeBlastEffect } from '../components/common/OrangeBlastEffect';
 
 interface ProfileWizardPageProps {
   onComplete: () => void;
@@ -31,16 +32,6 @@ const QUICK_BIOS = [
   'Here for quick chats and spontaneous connections.',
   'Curious mind eager to exchange perspectives and stories.',
 ];
-
-// Confetti pieces generator for celebration effects
-const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => ({
-  id: i,
-  left: `${(i * 3.6 + Math.random() * 2).toFixed(1)}%`,
-  delay: `${(Math.random() * 1.8).toFixed(2)}s`,
-  duration: `${(2.2 + Math.random() * 1.5).toFixed(2)}s`,
-  size: `${Math.floor(6 + Math.random() * 6)}px`,
-  color: ['#8B3FA3', '#20C997', '#F59E0B', '#EC4899', '#3B82F6', '#5B1B66', '#10B981'][i % 7],
-}));
 
 export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete }) => {
   const user = useAuthStore((state) => state.user);
@@ -118,20 +109,20 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between p-6 sm:p-10 bg-[#FAF8FC] dark:bg-[#0F0B12] max-w-lg mx-auto overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex flex-col justify-between p-5 sm:p-8 bg-[#FFFAF8] dark:bg-[#0F0F10] text-[#171717] dark:text-[#F5F5F5] max-w-lg mx-auto overflow-y-auto">
       {/* Top Header */}
       <div className="flex items-center justify-between safe-top mb-4">
-        <NexoLogo size="sm" />
+        <RConnectLogo size="sm" />
         <div className="flex items-center gap-1.5">
           {[1, 2, 3].map((s) => (
             <div
               key={s}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
+              className={`h-1.5 rounded-full transition-all duration-200 ${
                 step === s
-                  ? 'w-6 bg-[#5B1B66] dark:bg-[#C084FC]'
+                  ? 'w-6 bg-[#FF5A36]'
                   : step > s
-                  ? 'w-3 bg-purple-400 dark:bg-purple-700'
-                  : 'w-3 bg-purple-200 dark:bg-purple-950'
+                  ? 'w-3 bg-[#FF5A36]/60'
+                  : 'w-3 bg-[#EDE7E3] dark:bg-[#2A2A2D]'
               }`}
             />
           ))}
@@ -140,37 +131,37 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
 
       {/* STEP 1: CHOOSE AVATAR */}
       {step === 1 && (
-        <div className="my-auto py-4 space-y-6 animate-in fade-in slide-in-from-right duration-200">
+        <div className="my-auto py-2 space-y-5 animate-in fade-in duration-200">
           <div className="text-center">
-            <span className="text-xs font-bold text-[#8B3FA3] dark:text-[#C084FC] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#FF5A36] uppercase tracking-wider">
               Step 1 of 3
             </span>
-            <h2 className="text-2xl font-extrabold text-[#17131A] dark:text-white mt-1">
+            <h2 className="text-2xl font-extrabold text-[#171717] dark:text-[#F5F5F5] mt-1">
               Pick Your Avatar
             </h2>
-            <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] mt-1">
-              Select an illustrated 3D character to represent you anonymously.
+            <p className="text-xs text-[#737373] dark:text-[#A1A1AA] mt-1">
+              Select an illustrated character to represent you.
             </p>
           </div>
 
           {/* Active Preview */}
           <div className="flex justify-center">
-            <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-2xl flex items-center justify-center">
+            <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-[#FF5A36] shadow-md flex items-center justify-center bg-white dark:bg-[#19191B]">
               {renderAvatar(selectedAvatar, 'w-full h-full')}
             </div>
           </div>
 
           {/* Gender Filter Tabs */}
-          <div className="flex p-1 bg-purple-100/60 dark:bg-purple-950/40 rounded-2xl max-w-sm mx-auto">
+          <div className="flex p-1 bg-[#FFF0EB] dark:bg-[#19191B] border border-[#FFE3DB] dark:border-[#2A2A2D] rounded-xl max-w-xs mx-auto">
             {(['all', 'male', 'female', 'normal'] as const).map((g) => (
               <button
                 key={g}
                 type="button"
                 onClick={() => setGenderFilter(g)}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
                   genderFilter === g
-                    ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-sm'
-                    : 'text-[#74707A] dark:text-[#AAA3B0]'
+                    ? 'bg-[#FF5A36] text-white shadow-xs'
+                    : 'text-[#737373] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-white'
                 }`}
               >
                 {g}
@@ -179,7 +170,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
           </div>
 
           {/* Avatar Grid */}
-          <div className="grid grid-cols-4 gap-3 justify-items-center max-h-72 overflow-y-auto p-2">
+          <div className="grid grid-cols-4 gap-3 justify-items-center max-h-64 overflow-y-auto p-2">
             {filteredAvatars.map((a) => {
               const isSelected = selectedAvatar === a.id;
               return (
@@ -189,13 +180,13 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
                   onClick={() => setSelectedAvatar(a.id)}
                   className={`relative w-14 h-14 rounded-full overflow-hidden transition-all btn-press flex items-center justify-center ${
                     isSelected
-                      ? 'ring-4 ring-[#8B3FA3] ring-offset-2 dark:ring-offset-[#18121C] scale-105'
-                      : 'opacity-70 hover:opacity-100'
+                      ? 'ring-3 ring-[#FF5A36] ring-offset-2 dark:ring-offset-[#0F0F10] scale-105'
+                      : 'opacity-75 hover:opacity-100'
                   }`}
                 >
                   {a.render('w-full h-full')}
                   {isSelected && (
-                    <div className="absolute inset-0 bg-[#5B1B66]/30 flex items-center justify-center">
+                    <div className="absolute inset-0 bg-[#FF5A36]/30 flex items-center justify-center">
                       <Check className="w-4 h-4 text-white stroke-[3]" />
                     </div>
                   )}
@@ -206,28 +197,28 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
         </div>
       )}
 
-      {/* STEP 2: ANONYMOUS NAME & BIO (VALIDATED) */}
+      {/* STEP 2: ANONYMOUS NAME & BIO */}
       {step === 2 && (
-        <div className="my-auto py-4 space-y-5 animate-in fade-in slide-in-from-right duration-200">
+        <div className="my-auto py-2 space-y-4 animate-in fade-in duration-200">
           <div className="text-center">
-            <span className="text-xs font-bold text-[#8B3FA3] dark:text-[#C084FC] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#FF5A36] uppercase tracking-wider">
               Step 2 of 3
             </span>
-            <h2 className="text-2xl font-extrabold text-[#17131A] dark:text-white mt-1">
+            <h2 className="text-2xl font-extrabold text-[#171717] dark:text-[#F5F5F5] mt-1">
               Your Persona
             </h2>
-            <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] mt-1">
-              Choose your public anonymous identity and write a short bio.
+            <p className="text-xs text-[#737373] dark:text-[#A1A1AA] mt-1">
+              Choose your public display name and write a brief bio.
             </p>
           </div>
 
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider">
                   Display Name <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-[11px] font-semibold text-[#74707A]">
+                <span className="text-[11px] font-semibold text-[#737373]">
                   {displayName.length}/30
                 </span>
               </div>
@@ -240,13 +231,13 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
                 }}
                 maxLength={30}
                 placeholder="e.g. StarGazer, VelvetEcho"
-                className="w-full px-4 py-3.5 rounded-2xl bg-white dark:bg-[#18121C] border border-purple-200 dark:border-purple-900/60 text-sm font-bold text-[#17131A] dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8B3FA3]"
+                className="w-full px-4 py-3 rounded-r-input bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] text-sm font-semibold text-[#171717] dark:text-[#F5F5F5] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#FF5A36]"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider">
+                <label className="block text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider">
                   Bio <span className="text-rose-500">*</span>
                 </label>
                 <span className={`text-[11px] font-semibold ${bio.trim().length < 5 ? 'text-amber-500' : 'text-emerald-500'}`}>
@@ -261,13 +252,13 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
                 }}
                 rows={3}
                 maxLength={120}
-                placeholder="Write a short intro about yourself... (required)"
-                className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-[#18121C] border border-purple-200 dark:border-purple-900/60 text-sm text-[#17131A] dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8B3FA3] resize-none"
+                placeholder="Write a short intro about yourself..."
+                className="w-full px-4 py-3 rounded-r-input bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] text-sm text-[#171717] dark:text-[#F5F5F5] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#FF5A36] resize-none"
               />
 
-              {/* Quick suggestions if user wants inspiration */}
+              {/* Quick suggestions */}
               <div className="mt-2">
-                <p className="text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-1.5">
+                <p className="text-[11px] font-semibold text-[#737373] dark:text-[#A1A1AA] mb-1.5">
                   Or pick a suggestion:
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -279,7 +270,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
                         setBio(b);
                         setValidationError(null);
                       }}
-                      className="text-[11px] px-3 py-1.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-[#5B1B66] dark:text-[#EEDCF5] border border-purple-100 dark:border-purple-900/50 hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors text-left"
+                      className="text-[11px] px-3 py-1.5 rounded-full bg-[#FFF0EB] dark:bg-[#19191B] text-[#FF5A36] dark:text-[#FFE3DB] border border-[#FFE3DB] dark:border-[#2A2A2D] hover:bg-[#FFE3DB] transition-colors text-left"
                     >
                       "{b.slice(0, 32)}..."
                     </button>
@@ -291,20 +282,20 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
         </div>
       )}
 
-      {/* STEP 3: INTERESTS (EMPTY BY DEFAULT, VALIDATED >= 1) */}
+      {/* STEP 3: INTERESTS */}
       {step === 3 && (
-        <div className="my-auto py-4 space-y-5 animate-in fade-in slide-in-from-right duration-200">
+        <div className="my-auto py-2 space-y-4 animate-in fade-in duration-200">
           <div className="text-center">
-            <span className="text-xs font-bold text-[#8B3FA3] dark:text-[#C084FC] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#FF5A36] uppercase tracking-wider">
               Step 3 of 3
             </span>
-            <h2 className="text-2xl font-extrabold text-[#17131A] dark:text-white mt-1">
+            <h2 className="text-2xl font-extrabold text-[#171717] dark:text-[#F5F5F5] mt-1">
               Select Your Interests
             </h2>
-            <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] mt-1">
-              Select 1 to 8 topics you enjoy talking about.
+            <p className="text-xs text-[#737373] dark:text-[#A1A1AA] mt-1">
+              Pick 1 to 8 topics you enjoy talking about.
             </p>
-            <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-purple-100/70 dark:bg-purple-950/50 text-[11px] font-bold text-[#5B1B66] dark:text-[#EEDCF5]">
+            <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-[#FFF0EB] dark:bg-[#19191B] border border-[#FFE3DB] dark:border-[#2A2A2D] text-[11px] font-bold text-[#FF5A36]">
               <span>Selected: {selectedInterests.length}/8</span>
               {selectedInterests.length === 0 && (
                 <span className="text-rose-500">(at least 1 required)</span>
@@ -312,7 +303,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 justify-center max-h-60 overflow-y-auto p-2">
+          <div className="flex flex-wrap gap-2 justify-center max-h-56 overflow-y-auto p-2">
             {INTERESTS_LIST.map((item) => {
               const active = selectedInterests.includes(item);
               return (
@@ -320,10 +311,10 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
                   key={item}
                   type="button"
                   onClick={() => toggleInterest(item)}
-                  className={`px-4 py-2.5 rounded-full text-xs font-bold transition-all btn-press ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-all btn-press ${
                     active
-                      ? 'bg-[#5B1B66] text-white shadow-md scale-105 ring-2 ring-[#8B3FA3]'
-                      : 'bg-white dark:bg-[#18121C] text-[#74707A] dark:text-[#AAA3B0] border border-purple-100 dark:border-purple-900/50 hover:border-purple-300'
+                      ? 'bg-[#FF5A36] text-white shadow-xs'
+                      : 'bg-white dark:bg-[#19191B] text-[#737373] dark:text-[#A1A1AA] border border-[#EDE7E3] dark:border-[#2A2A2D] hover:border-[#FF5A36]/40'
                   }`}
                 >
                   {item}
@@ -336,7 +327,7 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
 
       {/* Validation Alert */}
       {validationError && (
-        <div className="p-3 mb-2 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2 animate-in fade-in duration-150">
+        <div className="p-3 mb-2 rounded-r-card bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-150">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{validationError}</span>
         </div>
@@ -351,7 +342,8 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
               setValidationError(null);
               setStep((s) => (s - 1) as any);
             }}
-            className="p-4 rounded-nexo-btn border border-purple-200 dark:border-purple-900 text-[#74707A] dark:text-[#AAA3B0] hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors btn-press"
+            className="p-3.5 rounded-r-btn border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:bg-[#FFF0EB] dark:hover:bg-[#19191B] transition-colors btn-press"
+            aria-label="Previous step"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -361,14 +353,14 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
           type="button"
           onClick={handleNextStep}
           disabled={isSaving}
-          className="flex-1 py-4 rounded-nexo-btn font-bold text-sm bg-[#5B1B66] text-white hover:bg-[#8B3FA3] transition-all shadow-xl shadow-purple-950/20 flex items-center justify-center gap-2 btn-press"
+          className="flex-1 py-4 rounded-r-btn font-bold text-sm bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] transition-all shadow-md shadow-[#FF5A36]/25 flex items-center justify-center gap-2 btn-press"
         >
           {isSaving ? (
-            <span>Setting up your profile...</span>
+            <span>Setting up profile...</span>
           ) : step === 3 ? (
             <>
-              <Sparkles className="w-4 h-4 text-yellow-300" />
-              <span>Complete Profile</span>
+              <span>Get Started</span>
+              <ArrowRight className="w-4 h-4" />
             </>
           ) : (
             <>
@@ -379,98 +371,51 @@ export const ProfileWizardPage: React.FC<ProfileWizardPageProps> = ({ onComplete
         </button>
       </div>
 
-      {/* Success Pop-up Card with Celebration Effects */}
+      {/* Success Modal & Orange Blast Effect */}
       {showSuccess && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300 overflow-hidden">
-          {/* Confetti Explosion Effects */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            {CONFETTI_PIECES.map((piece) => (
-              <div
-                key={piece.id}
-                className="confetti-piece absolute top-0 rounded-sm"
-                style={{
-                  left: piece.left,
-                  width: piece.size,
-                  height: `${parseInt(piece.size) * 1.6}px`,
-                  backgroundColor: piece.color,
-                  animationDelay: piece.delay,
-                  animationDuration: piece.duration,
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Celebratory Ambient Glow Aura */}
-          <div className="absolute w-80 h-80 rounded-full bg-gradient-to-tr from-[#8B3FA3]/40 to-[#20C997]/30 blur-3xl animate-pulse" />
-
-          {/* Pop-up Card */}
-          <div className="relative w-full max-w-sm rounded-[32px] p-6 bg-white dark:bg-[#18121C] border-2 border-purple-200/90 dark:border-purple-900 shadow-2xl text-center space-y-4 animate-celebrate-pop z-10">
-            {/* Celebratory Floating Emojis */}
-            <div className="absolute -top-3 left-6 text-2xl animate-bounce [animation-duration:2.4s]">
-              🎉
-            </div>
-            <div className="absolute -top-3 right-6 text-2xl animate-bounce [animation-duration:2.8s] [animation-delay:0.3s]">
-              ✨
-            </div>
-
-            {/* Glowing Emerald Checkmark */}
-            <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/20 ring-4 ring-emerald-500/20">
-              <Check className="w-8 h-8 stroke-[3]" />
+        <>
+          <OrangeBlastEffect />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="relative w-full max-w-sm rounded-[24px] p-6 bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-2xl text-center space-y-4">
+            <div className="w-14 h-14 rounded-full bg-[#FFF0EB] dark:bg-[#2A2A2D] text-[#FF5A36] mx-auto flex items-center justify-center shadow-xs">
+              <Check className="w-7 h-7 stroke-[3]" />
             </div>
 
             <div>
-              <h3 className="text-2xl font-black text-[#17131A] dark:text-white tracking-tight">
+              <h3 className="text-xl font-extrabold text-[#171717] dark:text-[#F5F5F5] tracking-tight">
                 Profile Ready!
               </h3>
-              <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] mt-1">
-                Your anonymous persona is created and ready for random chats.
+              <p className="text-xs text-[#737373] dark:text-[#A1A1AA] mt-1">
+                Your anonymous persona is ready for random chats.
               </p>
             </div>
 
-            {/* Avatar & Display Details */}
-            <div className="p-4 rounded-2xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-100 dark:border-purple-900/50 flex flex-col items-center">
-              <div className="w-20 h-20 rounded-full overflow-hidden border-3 border-[#8B3FA3] shadow-md mb-2 flex items-center justify-center">
+            <div className="p-4 rounded-r-card bg-[#FFFAF8] dark:bg-[#222225] border border-[#EDE7E3] dark:border-[#2A2A2D] flex flex-col items-center">
+              <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#FF5A36] shadow-xs mb-2">
                 {renderAvatar(selectedAvatar, 'w-full h-full')}
               </div>
-              <p className="text-base font-extrabold text-[#17131A] dark:text-white">
+              <p className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5]">
                 {displayName.trim() || `Anonymous #${user?.anonymousNumber || 4821}`}
               </p>
-              <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] line-clamp-2 mt-1 italic">
+              <p className="text-xs text-[#737373] dark:text-[#A1A1AA] line-clamp-2 mt-0.5 italic">
                 "{bio.trim()}"
               </p>
-
-              {/* Selected Interests tags */}
-              {selectedInterests.length > 0 && (
-                <div className="flex flex-wrap gap-1 justify-center mt-3">
-                  {selectedInterests.slice(0, 4).map((interest, i) => (
-                    <span
-                      key={i}
-                      className="px-2 py-0.5 rounded-full bg-purple-100/80 dark:bg-purple-900/50 text-[10px] font-bold text-[#5B1B66] dark:text-[#EEDCF5]"
-                    >
-                      {interest}
-                    </span>
-                  ))}
-                  {selectedInterests.length > 4 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-purple-100/80 dark:bg-purple-900/50 text-[10px] font-bold text-[#5B1B66] dark:text-[#EEDCF5]">
-                      +{selectedInterests.length - 4}
-                    </span>
-                  )}
-                </div>
-              )}
             </div>
 
-            {/* Action Button */}
             <button
               type="button"
               onClick={onComplete}
-              className="w-full py-4 rounded-nexo-btn font-extrabold text-sm bg-gradient-to-r from-[#5B1B66] to-[#8B3FA3] text-white shadow-xl shadow-purple-950/30 flex items-center justify-center gap-2 btn-press"
+              className="w-full py-3.5 rounded-r-btn font-bold text-sm bg-[#FF5A36] hover:bg-[#E94727] text-white shadow-md shadow-[#FF5A36]/20 flex items-center justify-center gap-2 btn-press"
             >
-              <Sparkles className="w-4 h-4 text-yellow-300" />
-              <span>Start Meeting People!</span>
+              <span>Start Meeting People</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );
 };
+
+export default ProfileWizardPage;

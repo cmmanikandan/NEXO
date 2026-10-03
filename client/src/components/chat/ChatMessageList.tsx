@@ -3,7 +3,7 @@ import { cn, formatTime } from '../../lib/utils';
 import { TemporaryMessage, PersistentMessage, MessageReply } from '@shared/types';
 import { renderAvatar } from '../../lib/avatars';
 import { Reply, Trash2, Clock, Copy, Flag, Check } from 'lucide-react';
-import { nexoToast } from '../../lib/toast';
+import { nexoToast } from '../../store/useToastStore';
 
 interface ChatMessageListProps {
   messages: (TemporaryMessage | PersistentMessage)[];
@@ -38,7 +38,6 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedMessage, setSelectedMessage] = useState<PersistentMessage | TemporaryMessage | null>(null);
 
-  // Expose scrollToBottom to parent
   useImperativeHandle(ref, () => ({
     scrollToBottom: (behavior: ScrollBehavior = 'smooth') => {
       const el = containerRef.current;
@@ -54,7 +53,6 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
     },
   }));
 
-  // Automatically scroll to bottom when new messages arrive
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -72,22 +70,22 @@ export const ChatMessageList = forwardRef<ChatMessageListHandle, ChatMessageList
     >
       {/* Notice Header: Ephemeral random chat vs Permanent friends */}
       {isEphemeral ? (
-        <div className="text-center my-2">
-          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-medium bg-purple-100/60 dark:bg-purple-950/40 text-[#8B3FA3] dark:text-[#EEDCF5] border border-purple-200/40 dark:border-purple-900/40">
+        <div className="text-center my-2 select-none">
+          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-medium bg-[#FFF0EB] dark:bg-[#19191B] text-[#FF5A36] border border-[#FFE3DB] dark:border-[#2A2A2D]">
             🔒 Anonymous temporary chat. Messages are never saved.
           </span>
         </div>
       ) : (
-        <div className="text-center my-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100/70 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900/60">
+        <div className="text-center my-2 select-none">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-[#22C55E] border border-emerald-200/60 dark:border-emerald-900/60">
             🎉 Permanent Friends · You can chat anytime from Friends & Chats!
           </span>
         </div>
       )}
 
       {messages.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-48 text-center text-xs text-[#74707A] dark:text-[#AAA3B0]">
-          <p className="font-semibold text-sm mb-1 text-[#17131A] dark:text-white">Say hello!</p>
+        <div className="flex flex-col items-center justify-center h-48 text-center text-xs text-[#737373] dark:text-[#A1A1AA] select-none">
+          <p className="font-semibold text-sm mb-1 text-[#171717] dark:text-[#F5F5F5]">Ready to chat?</p>
           <p>Break the ice and start the conversation.</p>
         </div>
       ) : (
@@ -176,7 +174,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
   const expiresAt = (msg as any).expiresAt;
   const isRead = Boolean((msg as any).isRead);
 
-  // Remaining time formatted if applicable
   let timeLeftLabel = '';
   if (expiresAt && !isDeleted) {
     const remainingMs = expiresAt - Date.now();
@@ -204,7 +201,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
     if (isDeleted) return;
     setTouchStartX(e.touches[0].clientX);
 
-    // Start 450ms long-press timer
     longPressTimerRef.current = setTimeout(() => {
       onLongPress(msg);
     }, 450);
@@ -256,31 +252,31 @@ const MessageItem: React.FC<MessageItemProps> = ({
     >
       {/* Partner Avatar for incoming messages */}
       {!isMe && (
-        <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-purple-200 dark:border-purple-800 mb-0.5">
+        <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-[#EDE7E3] dark:border-[#2A2A2D] mb-0.5">
           {renderAvatar(partnerAvatar, 'w-full h-full')}
         </div>
       )}
 
-      {/* Message Bubble */}
+      {/* Message Bubble: 18-22px radius */}
       <div
         onDoubleClick={triggerReply}
         className={cn(
-          'max-w-[78%] sm:max-w-md px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-xs transition-all relative cursor-pointer',
+          'max-w-[78%] sm:max-w-md px-3.5 py-2.5 rounded-[20px] text-sm leading-relaxed break-words shadow-2xs transition-all relative cursor-pointer',
           isDeleted
-            ? 'bg-purple-50/60 dark:bg-purple-950/30 text-gray-400 dark:text-gray-500 border border-purple-100/50 dark:border-purple-900/30 italic'
+            ? 'bg-gray-100 dark:bg-[#19191B] text-gray-400 dark:text-gray-500 border border-[#EDE7E3] dark:border-[#2A2A2D] italic'
             : isMe
-            ? 'bg-[#5B1B66] text-white rounded-br-sm'
-            : 'bg-white dark:bg-[#18121C] text-[#17131A] dark:text-white border border-purple-100/80 dark:border-purple-950/60 rounded-bl-sm'
+            ? 'bg-[#FF5A36] text-white rounded-br-[4px]'
+            : 'bg-white dark:bg-[#19191B] text-[#171717] dark:text-[#F5F5F5] border border-[#EDE7E3] dark:border-[#2A2A2D] rounded-bl-[4px]'
         )}
       >
-        {/* Quoted Replying Header if this message is a reply */}
+        {/* Quoted Replying Header */}
         {msg.replyTo && !isDeleted && (
           <div
             className={cn(
               'mb-2 px-2.5 py-1.5 rounded-xl text-xs border-l-2 flex flex-col gap-0.5',
               isMe
-                ? 'bg-black/20 border-white/80 text-white/90'
-                : 'bg-purple-50/80 dark:bg-purple-950/60 border-[#8B3FA3] text-[#5B1B66] dark:text-[#EEDCF5]'
+                ? 'bg-black/15 border-white text-white/95'
+                : 'bg-[#FFF0EB] dark:bg-[#222225] border-[#FF5A36] text-[#171717] dark:text-[#F5F5F5]'
             )}
           >
             <span className="font-bold text-[10.5px] flex items-center gap-1 opacity-90">
@@ -317,11 +313,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
           </div>
         )}
 
-        {/* Footer: Expiry, Timestamp & Message Delivery Status (✓ / ✓✓ purple) */}
+        {/* Footer: Expiry, Timestamp & Delivery Status */}
         <div
           className={cn(
             'text-[10px] mt-1 flex items-center justify-end gap-1.5 font-medium select-none',
-            isMe ? 'text-purple-200/90' : 'text-gray-400 dark:text-gray-500'
+            isMe ? 'text-[#FFE3DB]' : 'text-[#737373] dark:text-[#A1A1AA]'
           )}
         >
           {timeLeftLabel && (
@@ -332,20 +328,18 @@ const MessageItem: React.FC<MessageItemProps> = ({
           )}
           <span>{formatTime(time)}</span>
 
-          {/* Delivery Status Indicator for own sent messages */}
+          {/* Delivery Status Indicator */}
           {isMe && !isDeleted && (
             <span
               className="inline-flex items-center ml-0.5"
               title={isRead ? 'Read by friend' : 'Sent'}
             >
               {isRead ? (
-                // Read: Double tick in purple brand color
-                <span className="text-[#E9D5FF] dark:text-[#C084FC] font-extrabold text-[11px] tracking-tighter leading-none drop-shadow-xs">
+                <span className="text-[#FFE3DB] font-extrabold text-[11px] tracking-tighter leading-none">
                   ✓✓
                 </span>
               ) : (
-                // Sent: Single tick
-                <span className="text-purple-200/75 font-bold text-[11px] leading-none">
+                <span className="text-[#FFE3DB]/80 font-bold text-[11px] leading-none">
                   ✓
                 </span>
               )}
@@ -387,22 +381,21 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative w-full max-w-md bg-white dark:bg-[#18121C] rounded-t-3xl sm:rounded-3xl border-t sm:border border-purple-100 dark:border-purple-900/60 shadow-2xl px-5 pt-3 pb-8 sm:pb-5 z-10 animate-in slide-in-from-bottom duration-200 safe-bottom">
-        {/* Sleek bottom sheet pull handle for mobile */}
+      <div className="relative w-full max-w-md bg-white dark:bg-[#19191B] rounded-t-3xl sm:rounded-3xl border-t sm:border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-2xl px-5 pt-3 pb-8 sm:pb-5 z-10 animate-in slide-in-from-bottom duration-150 safe-bottom">
         <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-3.5" />
 
-        {/* Quick Reactions Bar - Generous and easy to tap on mobile */}
+        {/* Quick Reactions Bar */}
         {!isDeleted && (
-          <div className="flex items-center justify-around py-2.5 px-3 mb-3 bg-purple-50/90 dark:bg-purple-950/60 rounded-2xl border border-purple-100 dark:border-purple-900/50">
+          <div className="flex items-center justify-around py-2.5 px-3 mb-3 bg-[#FFF0EB] dark:bg-[#222225] rounded-2xl border border-[#FFE3DB] dark:border-[#2A2A2D]">
             {QUICK_REACTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => onReaction(emoji)}
-                className="text-3xl hover:scale-130 active:scale-90 transition-transform p-1.5 rounded-xl cursor-pointer"
+                className="text-3xl hover:scale-125 active:scale-95 transition-transform p-1.5 rounded-xl cursor-pointer"
               >
                 {emoji}
               </button>
@@ -410,7 +403,7 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
           </div>
         )}
 
-        {/* Action Items - Comfortable touch targets for mobile */}
+        {/* Action Items */}
         <div className="space-y-1">
           {!isDeleted && (
             <button
@@ -421,9 +414,9 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
                   content: message.content,
                 })
               }
-              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-[#8B3FA3] flex items-center gap-3 transition-colors active:scale-[0.99]"
+              className="w-full py-3.5 px-4 rounded-xl text-left text-sm font-semibold text-[#171717] dark:text-[#F5F5F5] hover:bg-[#FFF0EB] dark:hover:bg-[#222225] hover:text-[#FF5A36] flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Reply className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0" />
+              <Reply className="w-5 h-5 text-[#FF5A36] shrink-0" />
               <span className="text-[14px]">Reply</span>
             </button>
           )}
@@ -431,9 +424,9 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
           {!isDeleted && (
             <button
               onClick={handleCopy}
-              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-[#8B3FA3] flex items-center gap-3 transition-colors active:scale-[0.99]"
+              className="w-full py-3.5 px-4 rounded-xl text-left text-sm font-semibold text-[#171717] dark:text-[#F5F5F5] hover:bg-[#FFF0EB] dark:hover:bg-[#222225] hover:text-[#FF5A36] flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
-              <Copy className="w-5 h-5 text-gray-500 shrink-0" />
+              <Copy className="w-5 h-5 text-gray-400 shrink-0" />
               <span className="text-[14px]">Copy</span>
             </button>
           )}
@@ -441,7 +434,7 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
           {!isEphemeral && (
             <button
               onClick={() => onDelete(false)}
-              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 flex items-center gap-3 transition-colors active:scale-[0.99]"
+              className="w-full py-3.5 px-4 rounded-xl text-left text-sm font-semibold text-[#171717] dark:text-[#F5F5F5] hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
               <Trash2 className="w-5 h-5 text-red-500 shrink-0" />
               <span className="text-[14px]">Delete for me</span>
@@ -451,7 +444,7 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
           {!isEphemeral && isMe && !isDeleted && (
             <button
               onClick={() => onDelete(true)}
-              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-3 transition-colors active:scale-[0.99]"
+              className="w-full py-3.5 px-4 rounded-xl text-left text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
               <Trash2 className="w-5 h-5 text-red-500 shrink-0" />
               <span className="text-[14px]">Delete for everyone</span>
@@ -461,7 +454,7 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
           {!isMe && (
             <button
               onClick={onReport}
-              className="w-full py-3.5 px-4 rounded-2xl text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/40 hover:text-[#8B3FA3] flex items-center gap-3 transition-colors active:scale-[0.99]"
+              className="w-full py-3.5 px-4 rounded-xl text-left text-sm font-semibold text-[#171717] dark:text-[#F5F5F5] hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 flex items-center gap-3 transition-colors active:scale-[0.99]"
             >
               <Flag className="w-5 h-5 text-amber-500 shrink-0" />
               <span className="text-[14px]">Report</span>
@@ -472,3 +465,5 @@ const MessageActionMenu: React.FC<MessageActionMenuProps> = ({
     </div>
   );
 };
+
+export default ChatMessageList;

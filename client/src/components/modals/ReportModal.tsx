@@ -58,9 +58,9 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-white dark:bg-[#18121C] rounded-nexo-card shadow-2xl border border-purple-100 dark:border-purple-950/60 p-6 animate-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-purple-50 dark:border-purple-950/40 mb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
+      <div className="w-full max-w-md bg-white dark:bg-[#19191B] rounded-r-card shadow-2xl border border-[#EDE7E3] dark:border-[#2A2A2D] p-6 animate-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between pb-3 border-b border-[#EDE7E3] dark:border-[#2A2A2D] mb-4">
           <div className="flex items-center gap-2 text-red-500">
             <Flag className="w-4 h-4" />
             <h3 className="text-base font-bold">Report {targetUserName}</h3>
@@ -75,15 +75,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto mb-3">
               <Check className="w-8 h-8" />
             </div>
-            <h4 className="text-lg font-bold text-[#17131A] dark:text-white mb-1">Report Submitted</h4>
-            <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">
-              Report submitted. Thank you for helping keep the community safe.
+            <h4 className="text-lg font-bold text-[#171717] dark:text-[#F5F5F5] mb-1 font-sans">Report Submitted</h4>
+            <p className="text-xs text-[#737373] dark:text-[#A1A1AA]">
+              Thank you for helping keep the community safe.
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-2 uppercase tracking-wide">
+              <label className="block text-xs font-semibold text-[#737373] dark:text-[#A1A1AA] mb-2 uppercase tracking-wide">
                 Why are you reporting this user?
               </label>
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -91,56 +91,57 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                   <label
                     key={r.id}
                     onClick={() => setSelectedReason(r.id)}
-                    className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-colors ${
+                    className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-colors ${
                       selectedReason === r.id
-                        ? 'bg-purple-50 dark:bg-purple-950/40 border-[#8B3FA3] text-[#5B1B66] dark:text-white font-semibold'
-                        : 'border-purple-100/70 dark:border-purple-950/50 text-[#74707A] dark:text-[#AAA3B0] hover:bg-gray-50 dark:hover:bg-purple-950/20'
+                        ? 'bg-[#FFF0EB] dark:bg-[#222225] border-[#FF5A36] text-[#FF5A36] font-semibold'
+                        : 'border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:bg-gray-50 dark:hover:bg-[#222225]'
                     }`}
                   >
                     <div>
-                      <p className="text-sm font-medium">{r.label}</p>
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500">{r.desc}</p>
+                      <p className="text-xs font-bold">{r.label}</p>
+                      <p className="text-[11px] opacity-75">{r.desc}</p>
                     </div>
-                    <input
-                      type="radio"
-                      name="reportReason"
-                      value={r.id}
-                      checked={selectedReason === r.id}
-                      onChange={() => setSelectedReason(r.id)}
-                      className="accent-[#8B3FA3] w-4 h-4"
-                    />
+                    <div
+                      className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ml-2 ${
+                        selectedReason === r.id
+                          ? 'border-[#FF5A36] bg-[#FF5A36]'
+                          : 'border-gray-300 dark:border-gray-600'
+                      }`}
+                    >
+                      {selectedReason === r.id && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      )}
+                    </div>
                   </label>
                 ))}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-1 uppercase tracking-wide">
+              <label className="block text-xs font-semibold text-[#737373] dark:text-[#A1A1AA] mb-1.5 uppercase tracking-wide">
                 Additional Details (Optional)
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Help us understand the issue..."
                 rows={2}
-                maxLength={500}
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-100/80 dark:border-purple-900/50 text-xs text-[#17131A] dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#8B3FA3] resize-none"
+                placeholder="Provide additional context if relevant..."
+                className="w-full px-3.5 py-2.5 rounded-r-input bg-[#FFFAF8] dark:bg-[#222225] border border-[#EDE7E3] dark:border-[#2A2A2D] text-xs text-[#171717] dark:text-[#F5F5F5] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FF5A36] resize-none"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex gap-2 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                disabled={isSubmitting}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:bg-gray-100 dark:hover:bg-purple-950/40 transition-colors"
+                className="flex-1 py-3 rounded-r-btn font-semibold text-xs border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:bg-gray-50 dark:hover:bg-[#222225]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors shadow-sm disabled:opacity-50"
+                className="flex-1 py-3 rounded-r-btn font-bold text-xs bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] transition-colors shadow-xs disabled:opacity-50"
               >
                 {isSubmitting ? 'Submitting...' : 'Submit Report'}
               </button>
@@ -151,3 +152,5 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     </div>
   );
 };
+
+export default ReportModal;

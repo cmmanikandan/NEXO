@@ -9,42 +9,58 @@ export default {
     extend: {
       colors: {
         brand: {
-          primary: '#5B1B66',       // Deep Violet
-          secondary: '#8B3FA3',     // Electric Violet
-          accent: '#EEDCF5',        // Soft Lavender
-          mint: '#20C997',          // Fresh Mint
-          darkPrimary: '#A855C7',
-          darkAccent: '#C084FC',
+          primary: '#FF5A36',
+          hover: '#E94727',
+          light: '#FFF0EB',
+          soft: '#FFE3DB',
+          dark: '#C93A20',
+          // keep legacy aliases so existing references resolve cleanly
+          secondary: '#E94727',
+          accent: '#FFF0EB',
+          mint: '#22C55E',
+          darkPrimary: '#FF5A36',
+          darkAccent: '#FFE3DB',
         },
         surface: {
-          lightBg: '#FAF8FC',
-          darkBg: '#0F0B12',
-          darkCard: '#18121C',
-          darkBorder: '#281E2E',
+          lightBg: '#FFFAF8',
           lightCard: '#FFFFFF',
-          lightBorder: '#EFE7F5',
+          lightBorder: '#EDE7E3',
+          darkBg: '#0F0F10',
+          darkSurface: '#19191B',
+          darkCard: '#19191B',
+          darkElevated: '#222225',
+          darkBorder: '#2A2A2D',
         },
         txt: {
-          primaryLight: '#110D16',
-          secondaryLight: '#655F6E',
-          primaryDark: '#FFFFFF',
-          secondaryDark: '#B3ABC0',
+          primaryLight: '#171717',
+          secondaryLight: '#737373',
+          mutedLight: '#A1A1AA',
+          primaryDark: '#F5F5F5',
+          secondaryDark: '#A1A1AA',
+          mutedDark: '#71717A',
         },
         state: {
+          online: '#22C55E',
           success: '#22C55E',
           error: '#EF4444',
           warning: '#F59E0B',
         }
       },
       borderRadius: {
+        'r-sm': '10px',
+        'r-input': '14px',
+        'r-btn': '14px',
+        'r-card': '16px',
+        'r-bubble': '20px',
+        // Backward-compat aliases
         'nexo-sm': '10px',
-        'nexo-md': '16px',
-        'nexo-lg': '22px',
-        'nexo-btn': '18px',
-        'nexo-card': '24px',
+        'nexo-md': '14px',
+        'nexo-lg': '18px',
+        'nexo-btn': '14px',
+        'nexo-card': '16px',
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
       },
       animation: {
         'pulse-subtle': 'pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',

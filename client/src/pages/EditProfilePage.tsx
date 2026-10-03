@@ -77,17 +77,17 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12">
+    <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12 select-none">
       {/* Header */}
       <div className="flex items-center justify-between mb-6 safe-top">
         <button
           onClick={onBack}
           aria-label="Go back"
-          className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
+          className="p-2 -ml-2 rounded-full hover:bg-[#FFF0EB] dark:hover:bg-[#19191B] text-[#737373] dark:text-[#A1A1AA] transition-colors btn-press"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-xl font-extrabold text-[#17131A] dark:text-white">
+        <h1 className="text-xl font-extrabold text-[#171717] dark:text-[#F5F5F5] font-sans">
           Edit Profile
         </h1>
         <div className="w-8" />
@@ -95,48 +95,38 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
 
       {/* Success Banner */}
       {success && (
-        <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
-          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
+        <div className="mb-4 p-3.5 rounded-r-card bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[#22C55E] text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
+          <Check className="w-4 h-4 text-[#22C55E] stroke-[3]" />
           <span>Profile saved successfully! Returning...</span>
         </div>
       )}
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Avatar Selection Grid with Male/Female filters */}
-        <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm space-y-4">
-          <div className="text-center">
-            <label className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider block">
-              Avatar Character
+        {/* Avatar Picker */}
+        <div className="p-5 rounded-r-card bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <label className="text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider">
+              Choose Avatar
             </label>
-          </div>
-
-          {/* Active Avatar preview */}
-          <div className="flex justify-center py-1">
-            <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-[#8B3FA3] dark:border-[#C084FC] shadow-md flex items-center justify-center">
-              {renderAvatar(selectedAvatar, 'w-full h-full')}
+            <div className="flex p-0.5 bg-[#FFF0EB] dark:bg-[#222225] rounded-lg">
+              {(['all', 'male', 'female', 'normal'] as const).map((g) => (
+                <button
+                  type="button"
+                  key={g}
+                  onClick={() => setGenderFilter(g)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold capitalize transition-all ${
+                    genderFilter === g
+                      ? 'bg-[#FF5A36] text-white shadow-xs'
+                      : 'text-[#737373] dark:text-[#A1A1AA]'
+                  }`}
+                >
+                  {g}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Gender Filter Tabs - Directly above the list of avatars */}
-          <div className="flex p-1 bg-purple-100/60 dark:bg-purple-950/40 rounded-2xl max-w-sm mx-auto w-full">
-            {(['all', 'male', 'female', 'normal'] as const).map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => setGenderFilter(g)}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold capitalize transition-all ${
-                  genderFilter === g
-                    ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-sm'
-                    : 'text-[#74707A] dark:text-[#AAA3B0] hover:text-black dark:hover:text-white'
-                }`}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
-
-          {/* List of avatars - clean grid without cut-off */}
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3.5 justify-items-center max-h-72 overflow-y-auto p-1.5">
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 max-h-48 overflow-y-auto p-1">
             {filteredAvatars.map((item) => {
               const isSelected = selectedAvatar === item.id;
               return (
@@ -144,15 +134,15 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
                   type="button"
                   key={item.id}
                   onClick={() => setSelectedAvatar(item.id)}
-                  className={`relative w-14 h-14 rounded-full overflow-hidden transition-all btn-press flex items-center justify-center ${
+                  className={`relative w-12 h-12 rounded-full overflow-hidden transition-all btn-press flex items-center justify-center ${
                     isSelected
-                      ? 'ring-4 ring-[#8B3FA3] ring-offset-2 dark:ring-offset-[#18121C] scale-105'
+                      ? 'ring-3 ring-[#FF5A36] ring-offset-2 dark:ring-offset-[#19191B] scale-105'
                       : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   {item.render('w-full h-full')}
                   {isSelected && (
-                    <div className="absolute inset-0 bg-[#5B1B66]/30 flex items-center justify-center">
+                    <div className="absolute inset-0 bg-[#FF5A36]/30 flex items-center justify-center">
                       <Check className="w-4 h-4 text-white stroke-[3]" />
                     </div>
                   )}
@@ -163,10 +153,10 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
         </div>
 
         {/* Display Name & Bio */}
-        <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm space-y-4">
+        <div className="p-5 rounded-r-card bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs space-y-4">
           <div>
-            <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-2">
-              Anonymous Name
+            <label className="block text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider mb-2">
+              Display Name
             </label>
             <input
               type="text"
@@ -174,12 +164,12 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={30}
               placeholder="e.g. Anonymous #4821"
-              className="w-full px-4 py-3 rounded-2xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 text-sm font-semibold text-[#17131A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#8B3FA3]"
+              className="w-full px-4 py-3 rounded-r-input bg-[#FFFAF8] dark:bg-[#222225] border border-[#EDE7E3] dark:border-[#2A2A2D] text-sm font-semibold text-[#171717] dark:text-[#F5F5F5] focus:outline-none focus:ring-2 focus:ring-[#FF5A36]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider mb-2">
+            <label className="block text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider mb-2">
               Short Bio
             </label>
             <textarea
@@ -188,15 +178,15 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
               rows={3}
               maxLength={150}
               placeholder="Just here to meet interesting people."
-              className="w-full px-4 py-3 rounded-2xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 text-sm text-[#17131A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#8B3FA3] resize-none"
+              className="w-full px-4 py-3 rounded-r-input bg-[#FFFAF8] dark:bg-[#222225] border border-[#EDE7E3] dark:border-[#2A2A2D] text-sm text-[#171717] dark:text-[#F5F5F5] focus:outline-none focus:ring-2 focus:ring-[#FF5A36] resize-none"
             />
           </div>
         </div>
 
         {/* Interests */}
-        <div className="p-5 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm">
+        <div className="p-5 rounded-r-card bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-xs font-bold text-[#74707A] dark:text-[#AAA3B0] uppercase tracking-wider">
+            <label className="text-xs font-bold text-[#737373] dark:text-[#A1A1AA] uppercase tracking-wider">
               Interests ({selectedInterests.length}/8)
             </label>
           </div>
@@ -211,8 +201,8 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
                   onClick={() => toggleInterest(interest)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all btn-press ${
                     active
-                      ? 'bg-[#5B1B66] text-white shadow-sm'
-                      : 'bg-purple-50 dark:bg-purple-950/30 text-[#74707A] dark:text-[#AAA3B0] border border-purple-100 dark:border-purple-900/40 hover:border-purple-300'
+                      ? 'bg-[#FF5A36] text-white shadow-xs'
+                      : 'bg-[#FFFAF8] dark:bg-[#222225] text-[#737373] dark:text-[#A1A1AA] border border-[#EDE7E3] dark:border-[#2A2A2D] hover:border-[#FF5A36]/40'
                   }`}
                 >
                   {interest}
@@ -226,10 +216,10 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
         <button
           type="submit"
           disabled={isSaving}
-          className={`w-full py-4 rounded-nexo-btn font-bold text-sm disabled:opacity-50 transition-all shadow-lg flex items-center justify-center gap-2 btn-press ${
+          className={`w-full py-4 rounded-r-btn font-bold text-sm disabled:opacity-50 transition-all shadow-md flex items-center justify-center gap-2 btn-press ${
             success
-              ? 'bg-emerald-600 text-white shadow-emerald-950/20'
-              : 'bg-[#5B1B66] text-white hover:bg-[#8B3FA3] shadow-purple-950/20'
+              ? 'bg-[#22C55E] text-white shadow-emerald-950/20'
+              : 'bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] shadow-[#FF5A36]/20'
           }`}
         >
           {success ? (
@@ -247,3 +237,5 @@ export const EditProfilePage: React.FC<EditProfilePageProps> = ({ onBack }) => {
     </div>
   );
 };
+
+export default EditProfilePage;

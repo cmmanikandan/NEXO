@@ -14,7 +14,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { LogOut, X, ArrowLeft } from 'lucide-react';
 import { useVisualViewport } from '../hooks/useVisualViewport';
 import { usePresence } from '../hooks/usePresence';
-import { NexoLogo } from '../components/common/NexoLogo';
+import { RConnectLogo } from '../components/common/RConnectLogo';
 import { MatchingPage } from './MatchingPage';
 
 import { socket } from '../lib/socket';
@@ -148,7 +148,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
 
   return (
     <div
-      className="fixed inset-x-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
+      className="fixed inset-x-0 max-w-2xl mx-auto flex flex-col bg-[#FFFAF8] dark:bg-[#0F0F10] overflow-hidden z-20"
       style={{
         top: `${viewport.offsetTop}px`,
         height: `${viewport.height}px`,
@@ -159,7 +159,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
       <ConnectionStatusBar quality={connectionQuality} />
 
       {/* Header */}
-      <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl border-b border-purple-100/70 dark:border-purple-950/60 z-30 shrink-0 safe-top">
+      <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#19191B]/95 backdrop-blur-md border-b border-[#EDE7E3] dark:border-[#2A2A2D] z-30 shrink-0 safe-top">
         <div className="flex items-center gap-2">
           {/* Back to Home Button */}
           <button
@@ -170,7 +170,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
                 setShowLeaveModal(true);
               }
             }}
-            className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
+            className="p-2 -ml-2 rounded-full hover:bg-[#FFF0EB] dark:hover:bg-[#222225] text-[#737373] dark:text-[#A1A1AA] transition-colors btn-press"
             title="Leave & Return to Home"
             aria-label="Back to Home"
           >
@@ -182,18 +182,18 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
             onClick={() => setShowProfilePreview(true)}
             className="flex items-center gap-2.5 cursor-pointer group"
           >
-            <div className="relative w-10 h-10 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shadow-sm transition-transform group-hover:scale-105">
+            <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs transition-transform group-hover:scale-105">
               {renderAvatar(livePartner?.avatarUrl || 'avatar-1', 'w-full h-full')}
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#20C997] border-2 border-white dark:border-[#18121C]" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#22C55E] border-2 border-white dark:border-[#19191B]" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-bold text-[#17131A] dark:text-white group-hover:text-[#8B3FA3] transition-colors">
+                <h2 className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5] group-hover:text-[#FF5A36] transition-colors">
                   {livePartner?.displayName || 'Anonymous Stranger'}
                 </h2>
               </div>
-              <p className="text-[11px] text-[#20C997] font-medium flex items-center gap-1">
-                ● Online
+              <p className="text-[11px] text-[#22C55E] font-semibold flex items-center gap-1">
+                ● Connected
               </p>
             </div>
           </div>
@@ -214,7 +214,7 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
       </header>
 
       {/* Main Real-time Message Stream */}
-      <div className="flex-1 flex flex-col min-h-0 bg-[#FAF8FC] dark:bg-[#0F0B12] relative overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-0 bg-[#FFFAF8] dark:bg-[#0F0F10] relative overflow-hidden">
         <ChatMessageList
           ref={messageScrollRef}
           messages={messages}
@@ -242,24 +242,24 @@ export const RandomChatPage: React.FC<RandomChatPageProps> = ({ onReturnHome }) 
             </p>
             <button
               onClick={handleNextClick}
-              className="px-5 py-2 rounded-full bg-[#5B1B66] text-white text-xs font-bold shadow-md hover:bg-[#8B3FA3] transition-colors btn-press"
+              className="px-5 py-2 rounded-r-btn bg-[#FF5A36] text-white text-xs font-bold shadow-xs hover:bg-[#E94727] active:bg-[#C93A20] transition-colors btn-press"
             >
               Find Someone New
             </button>
           </div>
         )}
 
-        {/* Floating NEXO Toast Notification Container - Floats directly above bottom composer */}
+        {/* Floating Toast Notification Container */}
         <NexoToastContainer position="chat" className="bottom-2" />
       </div>
 
       {/* Bottom Sticky Action: NEXT PERSON & Message Composer */}
-      <div className="shrink-0 flex flex-col border-t border-purple-100/70 dark:border-purple-950/60 bg-white dark:bg-[#18121C] z-30">
+      <div className="shrink-0 flex flex-col border-t border-[#EDE7E3] dark:border-[#2A2A2D] bg-white dark:bg-[#19191B] z-30">
         {/* Prominent NEXT PERSON Action Bar */}
-        <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-purple-50 via-white to-purple-50 dark:from-purple-950/30 dark:via-[#18121C] dark:to-purple-950/30 border-b border-purple-100/40 dark:border-purple-950/40">
-          <span className="text-[11px] font-semibold text-[#74707A] dark:text-[#AAA3B0] flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#8B3FA3] dark:bg-[#C084FC]" />
-            Temporary Chat
+        <div className="flex items-center justify-between px-4 py-2.5 bg-[#FFFAF8] dark:bg-[#19191B] border-b border-[#EDE7E3] dark:border-[#2A2A2D]">
+          <span className="text-[11px] font-semibold text-[#737373] dark:text-[#A1A1AA] flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+            Connected
           </span>
 
           <NextButton onClick={handleNextClick} />

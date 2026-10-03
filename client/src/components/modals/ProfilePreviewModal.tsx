@@ -27,19 +27,19 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
   if (!isOpen || !profile) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm transition-opacity">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs select-none">
       <div
-        className="w-full sm:max-w-md bg-white dark:bg-[#18121C] rounded-t-[28px] sm:rounded-nexo-card shadow-2xl border-t sm:border border-purple-100 dark:border-purple-950/60 p-6 safe-bottom animate-in slide-in-from-bottom duration-200"
+        className="w-full sm:max-w-md bg-white dark:bg-[#19191B] rounded-t-3xl sm:rounded-r-card shadow-2xl border-t sm:border border-[#EDE7E3] dark:border-[#2A2A2D] p-6 safe-bottom animate-in slide-in-from-bottom duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header / Close */}
-        <div className="flex items-center justify-between pb-3 border-b border-purple-50 dark:border-purple-950/40">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#8B3FA3] dark:text-[#C084FC]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#EDE7E3] dark:border-[#2A2A2D]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#FF5A36]">
             Stranger Profile
           </span>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-purple-950/40 text-gray-400 hover:text-gray-600 dark:hover:text-white"
+            className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#222225] text-gray-400 hover:text-gray-600 dark:hover:text-white"
           >
             <X className="w-5 h-5" />
           </button>
@@ -47,22 +47,22 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
 
         {/* Avatar & Display Name */}
         <div className="flex flex-col items-center text-center my-6">
-          <div className="w-24 h-24 rounded-full overflow-hidden shadow-lg border-2 border-[#8B3FA3] dark:border-[#C084FC] mb-4">
+          <div className="w-24 h-24 rounded-full overflow-hidden shadow-md border-2 border-[#FF5A36] mb-4 bg-white dark:bg-[#19191B]">
             {renderAvatar(profile.avatarUrl, 'w-full h-full')}
           </div>
-          <h2 className="text-2xl font-extrabold text-[#17131A] dark:text-white mb-1">
+          <h2 className="text-2xl font-extrabold text-[#171717] dark:text-[#F5F5F5] mb-1">
             {profile.displayName}
           </h2>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[#20C997] text-xs font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[#20C997] animate-pulse" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[#22C55E] text-xs font-semibold">
+            <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse" />
             Active Stranger
           </div>
         </div>
 
         {/* Bio */}
         {profile.bio && (
-          <div className="bg-purple-50/50 dark:bg-purple-950/20 rounded-2xl p-4 mb-4 text-center">
-            <p className="text-sm text-[#74707A] dark:text-[#AAA3B0] leading-relaxed italic">
+          <div className="bg-[#FFFAF8] dark:bg-[#222225] rounded-2xl p-4 mb-4 text-center border border-[#EDE7E3] dark:border-[#2A2A2D]">
+            <p className="text-sm text-[#737373] dark:text-[#A1A1AA] leading-relaxed italic">
               "{profile.bio}"
             </p>
           </div>
@@ -71,14 +71,14 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
         {/* Interests */}
         {profile.interests && profile.interests.length > 0 && (
           <div className="mb-6">
-            <p className="text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-2.5 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-[#737373] dark:text-[#A1A1AA] mb-2.5 uppercase tracking-wide">
               Interests
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 justify-center">
               {profile.interests.map((interest, i) => (
                 <span
                   key={i}
-                  className="px-3 py-1.5 rounded-xl bg-purple-100/70 dark:bg-purple-900/30 text-[#5B1B66] dark:text-[#EEDCF5] text-xs font-semibold border border-purple-200/50 dark:border-purple-800/40"
+                  className="px-3 py-1.5 rounded-xl bg-[#FFF0EB] dark:bg-[#222225] text-[#FF5A36] dark:text-[#FFE3DB] text-xs font-semibold border border-[#FFE3DB] dark:border-[#2A2A2D]"
                 >
                   {interest}
                 </span>
@@ -93,17 +93,17 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
             <button
               onClick={onAddFriend}
               disabled={isRequestSent}
-              className="w-full py-3.5 rounded-nexo-btn font-bold text-sm bg-[#5B1B66] text-white hover:bg-[#8B3FA3] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md flex items-center justify-center gap-2 btn-press"
+              className="w-full py-3.5 rounded-r-btn font-bold text-sm bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-xs flex items-center justify-center gap-2 btn-press"
             >
               {isRequestSent ? (
                 <>
-                  <Sparkles className="w-4 h-4 text-yellow-300" />
-                  Friend Request Sent
+                  <Sparkles className="w-4 h-4 text-[#FFE3DB]" />
+                  <span>Friend Request Sent</span>
                 </>
               ) : (
                 <>
                   <UserPlus className="w-4 h-4" />
-                  Add Friend
+                  <span>Add Friend</span>
                 </>
               )}
             </button>
@@ -112,23 +112,23 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
           <div className="grid grid-cols-2 gap-2.5">
             <button
               onClick={onReport}
-              className="py-3 rounded-nexo-btn font-semibold text-xs border border-purple-200 dark:border-purple-900 text-[#74707A] dark:text-[#AAA3B0] hover:text-[#EF4444] dark:hover:text-[#EF4444] hover:border-red-300 dark:hover:border-red-900 transition-colors flex items-center justify-center gap-1.5 btn-press"
+              className="py-3 rounded-r-btn font-semibold text-xs border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:text-[#EF4444] dark:hover:text-[#EF4444] hover:bg-gray-50 dark:hover:bg-[#222225] transition-colors flex items-center justify-center gap-1.5 btn-press"
             >
-              <Flag className="w-3.5 h-3.5" />
-              Report
+              <Flag className="w-3.5 h-3.5 text-amber-500" />
+              <span>Report</span>
             </button>
             <button
               onClick={onBlock}
-              className="py-3 rounded-nexo-btn font-semibold text-xs border border-purple-200 dark:border-purple-900 text-[#74707A] dark:text-[#AAA3B0] hover:text-[#EF4444] dark:hover:text-[#EF4444] hover:border-red-300 dark:hover:border-red-900 transition-colors flex items-center justify-center gap-1.5 btn-press"
+              className="py-3 rounded-r-btn font-semibold text-xs border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:text-[#EF4444] dark:hover:text-[#EF4444] hover:bg-gray-50 dark:hover:bg-[#222225] transition-colors flex items-center justify-center gap-1.5 btn-press"
             >
-              <Ban className="w-3.5 h-3.5" />
-              Block
+              <Ban className="w-3.5 h-3.5 text-red-500" />
+              <span>Block</span>
             </button>
           </div>
 
           <button
             onClick={onClose}
-            className="w-full py-2.5 text-center text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] hover:text-black dark:hover:text-white"
+            className="w-full py-2.5 text-center text-xs font-semibold text-[#737373] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-white"
           >
             Cancel
           </button>
@@ -137,3 +137,5 @@ export const ProfilePreviewModal: React.FC<ProfilePreviewModalProps> = ({
     </div>
   );
 };
+
+export default ProfilePreviewModal;

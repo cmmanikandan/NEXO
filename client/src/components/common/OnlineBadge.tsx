@@ -12,14 +12,14 @@ export const OnlineBadge: React.FC<OnlineBadgeProps> = ({ className }) => {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md transition-all',
-        'bg-[#EEDCF5]/60 text-[#5B1B66] dark:bg-[#18121C] dark:text-[#EEDCF5] border border-purple-200/50 dark:border-purple-900/40 shadow-sm',
+        'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md transition-all select-none',
+        'bg-[#FFF0EB] text-[#FF5A36] dark:bg-[#19191B] dark:text-[#FF5A36] border border-[#FFE3DB] dark:border-[#2A2A2D] shadow-xs',
         className
       )}
     >
       <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-75"></span>
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22C55E]"></span>
       </span>
       <span>
         {onlineCount} {onlineCount === 1 ? 'person online' : 'people online'}
@@ -27,3 +27,5 @@ export const OnlineBadge: React.FC<OnlineBadgeProps> = ({ className }) => {
     </div>
   );
 };
+
+export default OnlineBadge;

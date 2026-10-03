@@ -18,11 +18,13 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ size = 'md', cla
     <div className={cn('flex flex-col items-center justify-center gap-3', className)}>
       <div
         className={cn(
-          'rounded-full animate-spin border-purple-200 dark:border-purple-950 border-t-[#8B3FA3] dark:border-t-[#C084FC]',
+          'rounded-full animate-spin border-[#EDE7E3] dark:border-[#2A2A2D] border-t-[#FF5A36] dark:border-t-[#FF5A36]',
           sizes[size]
         )}
       />
-      {label && <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] font-medium animate-pulse">{label}</p>}
+      {label && <p className="text-xs text-[#737373] dark:text-[#A1A1AA] font-medium animate-pulse">{label}</p>}
     </div>
   );
 };
+
+export default LoadingSpinner;

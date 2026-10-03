@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="rconnect-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5A36" />
+      <stop offset="100%" stop-color="#E94727" />
+    </linearGradient>
+    <filter id="rconnect-glow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#FF5A36" flood-opacity="0.32" />
+    </filter>
+  </defs>
+  
+  <!-- Premium Squircle Foundation -->
+  <rect x="24" y="24" width="464" height="464" rx="120" fill="url(#rconnect-grad)" filter="url(#rconnect-glow)" />
+  
+  <!-- Crisp Dynamic Connection Loop & Geometric Monogram 'R' -->
+  <!-- Left Vertical Stem -->
+  <rect x="124" y="128" width="62" height="256" rx="31" fill="#FFFFFF" />
+  
+  <!-- Upper Loop -->
+  <path d="M155 128H276C324.6 128 364 167.4 364 216C364 264.6 324.6 304 276 304H155V128Z" fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd" />
+  <rect x="186" y="184" width="86" height="64" rx="32" fill="url(#rconnect-grad)" />
+  
+  <!-- Angular Connection Kick -->
+  <path d="M236 270L326 384H396L292 258L236 270Z" fill="#FFFFFF" />
+  
+  <!-- Connection Pulse Node -->
+  <circle cx="364" cy="216" r="24" fill="#FFE3DB" />
+  <circle cx="364" cy="216" r="14" fill="#FF5A36" />
+  
+  <!-- Radiating Connection Dot -->
+  <circle cx="410" cy="180" r="10" fill="#FFFFFF" opacity="0.9" />
+</svg>

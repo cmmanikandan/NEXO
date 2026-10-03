@@ -17,30 +17,30 @@ export const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="w-full max-w-sm bg-white dark:bg-[#18121C] rounded-nexo-card shadow-2xl border border-purple-100 dark:border-purple-950/60 p-6 text-center animate-in zoom-in-95 duration-150">
-        <div className="w-16 h-16 rounded-3xl bg-purple-100 dark:bg-purple-950/40 text-[#8B3FA3] dark:text-[#C084FC] flex items-center justify-center mx-auto mb-4">
-          <UserPlus className="w-8 h-8" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
+      <div className="w-full max-w-sm bg-white dark:bg-[#19191B] rounded-r-card shadow-2xl border border-[#EDE7E3] dark:border-[#2A2A2D] p-6 text-center animate-in zoom-in-95 duration-150">
+        <div className="w-14 h-14 rounded-2xl bg-[#FFF0EB] dark:bg-[#222225] text-[#FF5A36] flex items-center justify-center mx-auto mb-4 border border-[#FFE3DB] dark:border-[#2A2A2D]">
+          <UserPlus className="w-7 h-7" />
         </div>
 
-        <h3 className="text-xl font-bold text-[#17131A] dark:text-white mb-1.5">
+        <h3 className="text-xl font-bold text-[#171717] dark:text-[#F5F5F5] mb-1.5 font-sans">
           Send friend request?
         </h3>
-        <p className="text-sm text-[#74707A] dark:text-[#AAA3B0] mb-6">
-          Stay connected with <strong className="text-[#5B1B66] dark:text-[#C084FC]">{partnerName}</strong> after this temporary conversation ends.
+        <p className="text-sm text-[#737373] dark:text-[#A1A1AA] mb-6">
+          Stay connected with <strong className="text-[#FF5A36]">{partnerName}</strong> after this temporary conversation ends.
         </p>
 
         <div className="space-y-2">
           <button
             onClick={onConfirm}
-            className="w-full py-3.5 rounded-nexo-btn font-bold text-sm bg-[#5B1B66] text-white hover:bg-[#8B3FA3] transition-all shadow-md flex items-center justify-center gap-2 btn-press"
+            className="w-full py-3.5 rounded-r-btn font-bold text-sm bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] transition-all shadow-xs flex items-center justify-center gap-2 btn-press"
           >
-            <Sparkles className="w-4 h-4 text-yellow-300" />
-            Send Request
+            <Sparkles className="w-4 h-4 text-[#FFE3DB]" />
+            <span>Send Request</span>
           </button>
           <button
             onClick={onClose}
-            className="w-full py-3 rounded-nexo-btn font-semibold text-sm text-[#74707A] dark:text-[#AAA3B0] hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors"
+            className="w-full py-3 rounded-r-btn font-semibold text-sm text-[#737373] dark:text-[#A1A1AA] hover:bg-[#FFF0EB] dark:hover:bg-[#222225] transition-colors"
           >
             Cancel
           </button>
@@ -49,3 +49,5 @@ export const FriendRequestModal: React.FC<FriendRequestModalProps> = ({
     </div>
   );
 };
+
+export default FriendRequestModal;

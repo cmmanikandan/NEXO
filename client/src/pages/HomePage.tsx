@@ -1,8 +1,8 @@
 import React from 'react';
 import { OnlineBadge } from '../components/common/OnlineBadge';
 import { AVATAR_OPTIONS, renderAvatar } from '../lib/avatars';
-import { Sparkles, Shield, UserCheck } from 'lucide-react';
-import { useAuthStore } from '../store/useAuthStore';
+import { Sparkles, Shield } from 'lucide-react';
+import { RConnectLogo } from '../components/common/RConnectLogo';
 
 interface HomePageProps {
   onStartMatching: () => void;
@@ -17,56 +17,54 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenChats,
   onOpenProfile,
 }) => {
-  const user = useAuthStore((state) => state.user);
-
   return (
-    <div className="flex flex-col min-h-[calc(100vh-4rem)] md:min-h-screen p-4 sm:p-8 max-w-lg mx-auto justify-between py-6">
+    <div className="flex flex-col min-h-[calc(100dvh-4rem)] md:min-h-screen p-4 sm:p-8 max-w-lg mx-auto justify-between py-6 select-none">
       {/* Live Online Status Badge */}
       <div className="flex justify-center mb-2">
         <OnlineBadge />
       </div>
 
-      {/* Main Hero & 3D Artwork */}
-      <div className="flex flex-col items-center text-center my-auto py-4 space-y-6">
-        {/* Central 3D Brand Emblem with Orbiting Male & Female Avatars */}
-        <div className="relative flex items-center justify-center w-56 h-56 sm:w-64 sm:h-64 mx-auto">
-          {/* Glowing ambient aura */}
-          <div className="absolute w-48 h-48 rounded-full bg-gradient-to-tr from-[#5B1B66]/30 via-[#8B3FA3]/25 to-[#20C997]/25 blur-3xl -z-10 animate-pulse [animation-duration:3s]" />
+      {/* Main Hero & Community Presentation */}
+      <div className="flex flex-col items-center text-center my-auto py-2 space-y-6">
+        {/* Central Brand Emblem with Orbiting Avatars */}
+        <div className="relative flex items-center justify-center w-52 h-52 sm:w-60 sm:h-60 mx-auto">
+          {/* Subtle warm ambient aura */}
+          <div className="absolute w-44 h-44 rounded-full bg-[#FF5A36]/15 dark:bg-[#FF5A36]/20 blur-3xl -z-10 animate-pulse [animation-duration:3s]" />
 
-          {/* Center NEXO App Card */}
-          <div className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-[36px] bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl shadow-2xl border-2 border-purple-100 dark:border-purple-900/60 flex items-center justify-center p-6 z-10 transition-transform duration-300 hover:scale-105">
-            <img src="/logo.png" alt="NEXO" className="w-full h-full object-contain drop-shadow-md" />
+          {/* Center RCONNECT Card */}
+          <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white dark:bg-[#19191B] shadow-lg border border-[#EDE7E3] dark:border-[#2A2A2D] flex items-center justify-center p-4 z-10 transition-transform duration-300 hover:scale-105">
+            <RConnectLogo size="lg" showWordmark={false} />
           </div>
 
-          {/* Orbiting Diverse Male & Female Characters */}
-          {/* Top Right: Female Avatar (F1) */}
-          <div className="absolute -top-1 -right-1 w-12 h-12 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-lg animate-bounce [animation-duration:3.2s]">
+          {/* Orbiting Diverse Characters */}
+          {/* Top Right */}
+          <div className="absolute -top-1 -right-1 w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#19191B] shadow-md animate-bounce [animation-duration:3.2s]">
             {renderAvatar('F1', 'w-full h-full')}
           </div>
-          {/* Bottom Left: Male Avatar (M1) */}
-          <div className="absolute -bottom-1 -left-1 w-12 h-12 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-lg animate-bounce [animation-duration:3.6s] [animation-delay:0.4s]">
+          {/* Bottom Left */}
+          <div className="absolute -bottom-1 -left-1 w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#19191B] shadow-md animate-bounce [animation-duration:3.6s] [animation-delay:0.4s]">
             {renderAvatar('M1', 'w-full h-full')}
           </div>
-          {/* Middle Left: Female Avatar (F2) */}
-          <div className="absolute top-1/2 -left-4 w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-md animate-bounce [animation-duration:4s] [animation-delay:0.8s]">
+          {/* Middle Left */}
+          <div className="absolute top-1/2 -left-3 w-10 h-10 rounded-full overflow-hidden border-2 border-white dark:border-[#19191B] shadow-sm animate-bounce [animation-duration:4s] [animation-delay:0.8s]">
             {renderAvatar('F2', 'w-full h-full')}
           </div>
-          {/* Middle Right: Male Avatar (M2) */}
-          <div className="absolute top-1/2 -right-4 w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#18121C] shadow-md animate-bounce [animation-duration:3.4s] [animation-delay:1.2s]">
+          {/* Middle Right */}
+          <div className="absolute top-1/2 -right-3 w-10 h-10 rounded-full overflow-hidden border-2 border-white dark:border-[#19191B] shadow-sm animate-bounce [animation-duration:3.4s] [animation-delay:1.2s]">
             {renderAvatar('M2', 'w-full h-full')}
           </div>
         </div>
 
         {/* Hero Headings */}
-        <div className="space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[#17131A] dark:text-white leading-tight">
-            Good vibes. <br />
-            <span className="bg-gradient-to-r from-[#5B1B66] via-[#8B3FA3] to-[#20C997] dark:from-[#FFFFFF] dark:via-[#C084FC] dark:to-[#20C997] bg-clip-text text-transparent">
-              New people!
+        <div className="space-y-1.5">
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[#171717] dark:text-[#F5F5F5] leading-tight font-sans">
+            Meet Random. <br />
+            <span className="text-[#FF5A36]">
+              Connect Real.
             </span>
           </h1>
-          <p className="text-sm text-[#74707A] dark:text-[#AAA3B0] max-w-xs mx-auto leading-relaxed">
-            Meet someone new. Chat instantly without sharing personal info.
+          <p className="text-sm text-[#737373] dark:text-[#A1A1AA] max-w-xs mx-auto leading-relaxed">
+            Chat instantly with active strangers online. No registration or personal details needed.
           </p>
         </div>
 
@@ -76,38 +74,40 @@ export const HomePage: React.FC<HomePageProps> = ({
             type="button"
             id="start-random-chat-btn"
             onClick={onStartMatching}
-            className="w-full py-4 px-6 rounded-nexo-btn font-extrabold text-sm sm:text-base tracking-wider bg-gradient-to-r from-[#5B1B66] via-[#8B3FA3] to-[#5B1B66] text-white hover:opacity-95 transition-all shadow-xl shadow-purple-950/25 flex items-center justify-center gap-2.5 btn-press group"
+            className="w-full py-4 px-6 rounded-r-btn font-extrabold text-sm sm:text-base tracking-wider bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] transition-all shadow-lg shadow-[#FF5A36]/25 flex items-center justify-center gap-2.5 btn-press group"
           >
-            <Sparkles className="w-5 h-5 text-yellow-300 transition-transform group-hover:rotate-12" />
+            <Sparkles className="w-5 h-5 text-[#FFE3DB] transition-transform group-hover:rotate-12" />
             <span>START RANDOM CHAT</span>
           </button>
         </div>
       </div>
 
-      {/* Community Avatars strip & Privacy Assurance (no bottom nav overlap) */}
+      {/* Community Avatars strip & Privacy Assurance */}
       <div className="flex flex-col items-center text-center pt-4 pb-2">
-        <p className="text-xs font-semibold text-[#74707A] dark:text-[#AAA3B0] mb-2.5">
+        <p className="text-xs font-semibold text-[#737373] dark:text-[#A1A1AA] mb-2.5">
           Your next conversation is waiting
         </p>
         <div className="flex items-center -space-x-2">
           {AVATAR_OPTIONS.slice(0, 7).map((avatar) => (
             <div
               key={avatar.id}
-              className="w-8 h-8 rounded-full overflow-hidden border-2 border-white dark:border-[#0F0B12] shadow-sm hover:scale-110 transition-transform"
+              className="w-8 h-8 rounded-full overflow-hidden border-2 border-white dark:border-[#0F0F10] shadow-2xs hover:scale-110 transition-transform"
             >
               {avatar.render('w-full h-full')}
             </div>
           ))}
-          <div className="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/60 border-2 border-white dark:border-[#0F0B12] flex items-center justify-center text-[10px] font-bold text-[#5B1B66] dark:text-[#EEDCF5]">
+          <div className="w-8 h-8 rounded-full bg-[#FFF0EB] dark:bg-[#19191B] border-2 border-white dark:border-[#0F0F10] flex items-center justify-center text-[10px] font-bold text-[#FF5A36]">
             +2k
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 mt-3 text-[11px] text-[#74707A] dark:text-[#AAA3B0]">
-          <Shield className="w-3.5 h-3.5 text-[#20C997]" />
+        <div className="flex items-center gap-1.5 mt-3 text-[11px] text-[#737373] dark:text-[#A1A1AA]">
+          <Shield className="w-3.5 h-3.5 text-[#22C55E]" />
           <span>100% Anonymous & Private</span>
         </div>
       </div>
     </div>
   );
 };
+
+export default HomePage;

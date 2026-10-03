@@ -1,0 +1,29 @@
+{
+  "name": "RConnect",
+  "short_name": "RConnect",
+  "description": "Meet Random. Connect Real.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFAF8",
+  "theme_color": "#FF5A36",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    }
+  ]
+}

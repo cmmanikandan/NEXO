@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { renderAvatar } from '../lib/avatars';
 import { EmptyState } from '../components/common/EmptyState';
-import { Users, UserPlus, Check, X } from 'lucide-react';
+import { Users, UserPlus, Check, X, MessageSquare, User } from 'lucide-react';
 import { useFriendsStore } from '../store/useFriendsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useProfileCache } from '../store/useProfileCache';
 import { Friendship } from '@shared/types';
 import { formatLastSeen } from '../lib/utils';
-import { nexoToast } from '../lib/toast';
+import { nexoToast } from '../store/useToastStore';
 import { FriendProfileSheet } from '../components/modals/FriendProfileSheet';
 import { ReportModal } from '../components/modals/ReportModal';
 
@@ -99,32 +99,32 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
   const isSelectedOnline = selectedPresence?.isOnline ?? (selectedFriendship?.isOnline ?? false);
 
   return (
-    <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12">
+    <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12 select-none">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6 safe-top">
+      <div className="flex items-center justify-between mb-5 safe-top">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#17131A] dark:text-white">
-            My Friends
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#171717] dark:text-[#F5F5F5] font-sans">
+            Friends
           </h1>
-          <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">
+          <p className="text-xs text-[#737373] dark:text-[#A1A1AA] mt-0.5">
             People you connected with and chose to keep in touch
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex p-1 bg-purple-100/60 dark:bg-purple-950/40 rounded-2xl mb-6">
+      <div className="flex p-1 bg-[#FFF0EB] dark:bg-[#19191B] border border-[#FFE3DB] dark:border-[#2A2A2D] rounded-2xl mb-5">
         <button
           onClick={() => setActiveTab('friends')}
           className={`flex-1 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'friends'
-              ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-sm'
-              : 'text-[#74707A] dark:text-[#AAA3B0] hover:text-black dark:hover:text-white'
+              ? 'bg-white dark:bg-[#222225] text-[#FF5A36] shadow-xs'
+              : 'text-[#737373] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-white'
           }`}
         >
           <Users className="w-4 h-4" />
           <span>Friends</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-purple-200/50 dark:bg-purple-900/40 font-semibold">
+          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#FFF0EB] dark:bg-[#19191B] text-[#FF5A36] font-bold">
             {friends.length}
           </span>
         </button>
@@ -133,8 +133,8 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
           onClick={() => setActiveTab('requests')}
           className={`flex-1 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'requests'
-              ? 'bg-white dark:bg-[#18121C] text-[#5B1B66] dark:text-white shadow-sm'
-              : 'text-[#74707A] dark:text-[#AAA3B0] hover:text-black dark:hover:text-white'
+              ? 'bg-white dark:bg-[#222225] text-[#FF5A36] shadow-xs'
+              : 'text-[#737373] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-white'
           }`}
         >
           <UserPlus className="w-4 h-4" />
@@ -153,14 +153,13 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
           {friends.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="No friends yet."
-              description="Meet someone through random chat and send a friend request to keep the connection."
+              title="No friends yet"
+              description="Meet someone new and start building your circle."
               actionText="START RANDOM CHAT"
               onAction={onStartRandomChat}
             />
           ) : (
             friends.map((f) => {
-              // Resolve latest profile from cache; fall back to frozen snapshot
               const liveProfile = profileCache[f.friendId] || f.friend;
               const presence = friendPresenceMap[f.friendId];
               const isOnline = presence?.isOnline ?? (f.isOnline ?? false);
@@ -171,32 +170,53 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
               return (
                 <div
                   key={f.id}
-                  onClick={() => setSelectedFriendship(f)}
-                  className="flex items-center justify-between p-3.5 sm:p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-xs hover:shadow-md transition-all cursor-pointer btn-press"
+                  className="flex items-center justify-between p-3.5 sm:p-4 rounded-r-card bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs hover:border-[#FF5A36]/30 transition-all"
                 >
-                  <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                    <div className="relative w-12 h-12 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shrink-0">
+                  {/* Left: Avatar & Info (tap to view profile) */}
+                  <div
+                    onClick={() => setSelectedFriendship(f)}
+                    className="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer"
+                  >
+                    <div className="relative w-12 h-12 rounded-full overflow-hidden border border-[#EDE7E3] dark:border-[#2A2A2D] shrink-0">
                       {renderAvatar(liveProfile.avatarUrl, 'w-full h-full')}
                       <span
-                        className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-[#18121C] ${
-                          isOnline ? 'bg-[#20C997]' : 'bg-gray-400'
+                        className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-[#19191B] ${
+                          isOnline ? 'bg-[#22C55E]' : 'bg-gray-400'
                         }`}
                       />
                     </div>
                     <div className="truncate pr-2">
-                      <h3 className="text-sm font-bold text-[#17131A] dark:text-white truncate">
+                      <h3 className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5] truncate">
                         {liveProfile.displayName}
                       </h3>
-                      <p className="text-xs text-[#74707A] dark:text-[#AAA3B0] flex items-center gap-1">
-                        <span className={isOnline ? 'text-[#20C997] font-medium' : ''}>
+                      <p className="text-xs text-[#737373] dark:text-[#A1A1AA] flex items-center gap-1">
+                        <span className={isOnline ? 'text-[#22C55E] font-medium' : ''}>
                           {lastSeenText}
                         </span>
                       </p>
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-xs font-semibold text-purple-600 dark:text-purple-400">
-                    View
+                  {/* Right Actions: Message & Profile */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      onClick={() => onOpenFriendChat(f)}
+                      className="p-2 sm:px-3 sm:py-1.5 rounded-r-btn bg-[#FFF0EB] dark:bg-[#222225] text-[#FF5A36] hover:bg-[#FF5A36] hover:text-white transition-colors text-xs font-semibold flex items-center gap-1.5 btn-press"
+                      title="Send message"
+                      aria-label="Send message"
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      <span className="hidden sm:inline">Message</span>
+                    </button>
+
+                    <button
+                      onClick={() => setSelectedFriendship(f)}
+                      className="p-2 rounded-r-btn border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:text-[#171717] dark:hover:text-white hover:bg-gray-50 dark:hover:bg-[#222225] transition-colors btn-press"
+                      title="View profile"
+                      aria-label="View profile"
+                    >
+                      <User className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               );
@@ -216,94 +236,106 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
             />
           ) : (
             requests.map((req) => {
-              // Resolve sender's latest profile from cache
               const liveSender = (req.senderId && profileCache[req.senderId]) || req.sender;
               return (
-              <div
-                key={req.id}
-                className="flex items-center justify-between p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800">
-                    {renderAvatar(liveSender?.avatarUrl || 'avatar-1', 'w-full h-full')}
+                <div
+                  key={req.id}
+                  className="flex items-center justify-between p-4 rounded-r-card bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0 pr-2">
+                    <div className="w-12 h-12 rounded-full overflow-hidden border border-[#EDE7E3] dark:border-[#2A2A2D] shrink-0">
+                      {renderAvatar(liveSender?.avatarUrl || 'avatar-1', 'w-full h-full')}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5] truncate">
+                        {liveSender?.displayName || 'Anonymous Stranger'}
+                      </h3>
+                      {liveSender?.bio ? (
+                        <p className="text-xs text-[#737373] dark:text-[#A1A1AA] line-clamp-1 italic">
+                          "{liveSender.bio}"
+                        </p>
+                      ) : (
+                        <p className="text-xs text-[#FF5A36] font-medium">
+                          Wants to connect
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-[#17131A] dark:text-white">
-                      {liveSender?.displayName || 'Anonymous Stranger'}
-                    </h3>
-                    <p className="text-xs text-purple-600 dark:text-purple-400 font-medium">
-                      Wants to connect
-                    </p>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleAccept(req.id, liveSender?.displayName)}
-                    className="p-2.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors shadow-sm active:scale-95"
-                    title="Accept"
-                  >
-                    <Check className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDecline(req.id)}
-                    className="p-2.5 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 hover:bg-red-500 hover:text-white transition-colors shadow-sm active:scale-95"
-                    title="Decline"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleAccept(req.id, liveSender?.displayName)}
+                      className="px-3.5 py-2 rounded-r-btn bg-[#FF5A36] text-white hover:bg-[#E94727] active:bg-[#C93A20] text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 btn-press"
+                      title="Accept request"
+                    >
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                      <span>Accept</span>
+                    </button>
+                    <button
+                      onClick={() => handleDecline(req.id)}
+                      className="px-3.5 py-2 rounded-r-btn bg-[#EDE7E3]/60 dark:bg-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:bg-[#EDE7E3] hover:text-[#171717] dark:hover:text-white text-xs font-bold transition-colors btn-press"
+                      title="Decline request"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Decline</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
               );
             })
           )}
         </div>
       )}
 
-      {/* Friend Profile Bottom Sheet / Modal */}
+      {/* Friend Profile Bottom Sheet */}
       <FriendProfileSheet
         isOpen={Boolean(selectedFriendship)}
         friendship={selectedFriendship}
         isOnline={isSelectedOnline}
         lastSeen={selectedPresence?.lastSeen}
         onClose={() => setSelectedFriendship(null)}
-        onMessage={(friendship) => {
+        onMessage={(f) => {
           setSelectedFriendship(null);
-          onOpenFriendChat(friendship);
+          onOpenFriendChat(f);
         }}
-        onRemoveFriend={(friendship) => {
-          setConfirmAction({ type: 'remove', friendship });
+        onRemoveFriend={(f) => {
+          setSelectedFriendship(null);
+          setConfirmAction({ type: 'remove', friendship: f });
         }}
-        onBlockFriend={(friendship) => {
-          setConfirmAction({ type: 'block', friendship });
+        onBlockFriend={(f) => {
+          setSelectedFriendship(null);
+          setConfirmAction({ type: 'block', friendship: f });
         }}
-        onReportFriend={(friendship) => {
-          setReportingFriend(friendship);
+        onReportFriend={(f) => {
+          setSelectedFriendship(null);
+          setReportingFriend(f);
         }}
       />
 
-      {/* Confirmation Modal */}
+      {/* Confirmation Dialog */}
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-100">
-          <div className="bg-white dark:bg-[#1C1622] rounded-2xl max-w-xs w-full p-4 border border-purple-100 dark:border-purple-900/50 shadow-2xl">
-            <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-1.5">
-              {confirmAction.type === 'remove' ? 'Remove Friend?' : 'Block User?'}
-            </h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-r-card p-6 bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-2xl text-center space-y-3">
+            <h3 className="text-lg font-bold text-[#171717] dark:text-[#F5F5F5]">
               {confirmAction.type === 'remove'
-                ? `Remove ${confirmAction.friendship.friend.displayName} from your permanent friends list?`
-                : `Block ${confirmAction.friendship.friend.displayName}? They will no longer be able to message you.`}
+                ? `Remove ${confirmAction.friendship.friend.displayName}?`
+                : `Block ${confirmAction.friendship.friend.displayName}?`}
+            </h3>
+            <p className="text-xs text-[#737373] dark:text-[#A1A1AA] leading-relaxed">
+              {confirmAction.type === 'remove'
+                ? 'They will be removed from your friends list.'
+                : 'They will be blocked and you will never be matched again.'}
             </p>
-            <div className="flex items-center justify-end gap-2">
+            <div className="flex gap-2 pt-2">
               <button
                 onClick={() => setConfirmAction(null)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                className="flex-1 py-2.5 rounded-r-btn text-xs font-bold border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#737373] dark:text-[#A1A1AA] hover:bg-[#FFF0EB] dark:hover:bg-[#222225]"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmAction}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-colors"
+                className="flex-1 py-2.5 rounded-r-btn text-xs font-bold bg-[#EF4444] hover:bg-red-600 text-white shadow-xs"
               >
                 {confirmAction.type === 'remove' ? 'Remove' : 'Block'}
               </button>
@@ -320,11 +352,13 @@ export const FriendsPage: React.FC<FriendsPageProps> = ({
           targetUserName={reportingFriend.friend.displayName}
           onClose={() => setReportingFriend(null)}
           onReportSuccess={() => {
-            nexoToast.show('Report submitted. Thank you for helping keep the community safe.');
             setReportingFriend(null);
+            nexoToast.show('Report submitted successfully');
           }}
         />
       )}
     </div>
   );
 };
+
+export default FriendsPage;

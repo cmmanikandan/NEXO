@@ -121,7 +121,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
 
   return (
     <div
-      className="fixed inset-x-0 max-w-2xl mx-auto flex flex-col bg-[#FAF8FC] dark:bg-[#0F0B12] overflow-hidden z-20"
+      className="fixed inset-x-0 max-w-2xl mx-auto flex flex-col bg-[#FFFAF8] dark:bg-[#0F0F10] overflow-hidden z-20"
       style={{
         top: `${viewport.offsetTop}px`,
         height: `${viewport.height}px`,
@@ -129,30 +129,30 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
       }}
     >
       {/* Pinned Top Navigation Bar */}
-      <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#18121C]/95 backdrop-blur-xl border-b border-purple-100/70 dark:border-purple-950/60 shrink-0 z-30 safe-top">
+      <header className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-[#19191B]/95 backdrop-blur-md border-b border-[#EDE7E3] dark:border-[#2A2A2D] shrink-0 z-30 safe-top">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
+            className="p-2 -ml-2 rounded-full hover:bg-[#FFF0EB] dark:hover:bg-[#222225] text-[#737373] dark:text-[#A1A1AA] transition-colors btn-press"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
 
-          <div className="relative w-10 h-10 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800 shadow-sm">
+          <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-xs">
             {renderAvatar(friendAvatar, 'w-full h-full')}
             <span
-              className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#18121C] ${
-                isOnline ? 'bg-[#20C997]' : 'bg-gray-400'
+              className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#19191B] ${
+                isOnline ? 'bg-[#22C55E]' : 'bg-gray-400'
               }`}
             />
           </div>
 
           <div>
-            <h2 className="text-sm font-bold text-[#17131A] dark:text-white">
+            <h2 className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5]">
               {friendName}
             </h2>
             <p className={`text-[11px] font-medium flex items-center gap-1 ${
-              isOnline ? 'text-[#20C997]' : 'text-gray-400 dark:text-gray-500'
+              isOnline ? 'text-[#22C55E]' : 'text-[#737373] dark:text-[#A1A1AA]'
             }`}>
               {statusLabel}
             </p>
@@ -165,7 +165,7 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className="p-2 rounded-xl text-gray-400 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-colors btn-press"
+              className="p-2 rounded-xl text-gray-400 hover:text-[#FF5A36] hover:bg-[#FFF0EB] dark:hover:bg-[#222225] transition-colors btn-press"
               title="Options"
               aria-label="Options"
             >
@@ -175,14 +175,14 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
             {showMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-                <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-[#1C1622] rounded-xl shadow-xl border border-purple-100 dark:border-purple-900/60 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-[#19191B] rounded-xl shadow-xl border border-[#EDE7E3] dark:border-[#2A2A2D] py-1.5 z-50 animate-in fade-in duration-100">
 
                   <button
                     onClick={() => {
                       setShowMenu(false);
                       setShowReportModal(true);
                     }}
-                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-purple-50 dark:hover:bg-purple-950/30 hover:text-[#8B3FA3] flex items-center gap-2"
+                    className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#171717] dark:text-[#F5F5F5] hover:bg-[#FFF0EB] dark:hover:bg-[#222225] hover:text-[#FF5A36] flex items-center gap-2"
                   >
                     <Flag className="w-3.5 h-3.5 text-amber-500" />
                     <span>Report User</span>
@@ -217,13 +217,13 @@ export const FriendChatPage: React.FC<FriendChatPageProps> = ({
       </header>
 
       {/* 24-Hour Message Auto-Delete Notice Bar */}
-      <div className="shrink-0 px-4 py-1.5 bg-purple-50/70 dark:bg-purple-950/30 border-b border-purple-100/50 dark:border-purple-900/30 flex items-center justify-center gap-1.5 text-[11px] text-[#74707A] dark:text-[#AAA3B0]">
-        <Clock className="w-3.5 h-3.5 text-[#8B3FA3] dark:text-[#C084FC]" />
-        <span>Friendship is permanent · Messages auto-delete after 24 hrs</span>
+      <div className="shrink-0 px-4 py-1.5 bg-[#FFF0EB] dark:bg-[#19191B] border-b border-[#FFE3DB] dark:border-[#2A2A2D] flex items-center justify-center gap-1.5 text-[11px] text-[#737373] dark:text-[#A1A1AA]">
+        <Clock className="w-3 h-3 text-[#FF5A36]" />
+        <span>Messages auto-delete after 24 hours</span>
       </div>
 
       {/* Message History - ONLY this area scrolls */}
-      <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden bg-[#FAF8FC] dark:bg-[#0F0B12]">
+      <div className="flex-1 flex flex-col min-h-0 relative overflow-hidden bg-[#FFFAF8] dark:bg-[#0F0F10]">
         <ChatMessageList
           ref={messageScrollRef}
           messages={messages}

@@ -39,16 +39,16 @@ export const BlockedUsersPage: React.FC<BlockedUsersPageProps> = ({ onBack }) =>
   };
 
   return (
-    <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12">
+    <div className="flex flex-col min-h-screen max-w-xl mx-auto p-4 sm:p-6 pb-24 md:pb-12 text-[#171717] dark:text-[#F5F5F5]">
       {/* Header */}
       <div className="flex items-center justify-between mb-6 safe-top">
         <button
           onClick={onBack}
-          className="p-2 -ml-2 rounded-full hover:bg-purple-100/60 dark:hover:bg-purple-950/40 text-[#74707A] dark:text-[#AAA3B0] transition-colors"
+          className="p-2 -ml-2 rounded-full hover:bg-[#FFF0EB] dark:hover:bg-[#FF5A36]/10 text-[#737373] dark:text-[#A1A1AA] transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-xl font-extrabold text-[#17131A] dark:text-white">
+        <h1 className="text-xl font-extrabold text-[#171717] dark:text-[#F5F5F5]">
           Blocked Users
         </h1>
         <div className="w-8" />
@@ -65,17 +65,17 @@ export const BlockedUsersPage: React.FC<BlockedUsersPageProps> = ({ onBack }) =>
           blockedUsers.map((b) => (
             <div
               key={b.id}
-              className="flex items-center justify-between p-4 rounded-nexo-card bg-white dark:bg-[#18121C] border border-purple-100/80 dark:border-purple-950/60 shadow-sm"
+              className="flex items-center justify-between p-4 rounded-2xl bg-white dark:bg-[#19191B] border border-[#EDE7E3] dark:border-[#2A2A2D] shadow-sm"
             >
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-full overflow-hidden border border-purple-200 dark:border-purple-800">
+                <div className="w-11 h-11 rounded-full overflow-hidden border border-[#EDE7E3] dark:border-[#2A2A2D]">
                   {renderAvatar(b.blockedUser?.avatarUrl || 'avatar-1', 'w-full h-full')}
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-[#17131A] dark:text-white">
+                  <h4 className="text-sm font-bold text-[#171717] dark:text-[#F5F5F5]">
                     {b.blockedUser?.displayName || `User #${b.blockedId.slice(0, 6)}`}
                   </h4>
-                  <p className="text-[11px] text-[#74707A] dark:text-[#AAA3B0]">
+                  <p className="text-[11px] text-[#737373] dark:text-[#A1A1AA]">
                     Blocked
                   </p>
                 </div>
@@ -83,7 +83,7 @@ export const BlockedUsersPage: React.FC<BlockedUsersPageProps> = ({ onBack }) =>
 
               <button
                 onClick={() => handleUnblock(b.blockedId)}
-                className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-purple-200 dark:border-purple-800 text-[#5B1B66] dark:text-[#EEDCF5] hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors btn-press"
+                className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-[#EDE7E3] dark:border-[#2A2A2D] text-[#171717] dark:text-[#F5F5F5] hover:border-[#FF5A36] hover:text-[#FF5A36] dark:hover:border-[#FF5A36] dark:hover:text-[#FF5A36] transition-colors btn-press"
               >
                 Unblock
               </button>
