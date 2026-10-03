@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, User, Bell, Moon, Sun } from 'lucide-react';
+import { Home, User, Moon, Sun } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { NexoLogo } from '../common/NexoLogo';
 import { renderAvatar } from '../../lib/avatars';
@@ -11,22 +11,18 @@ export type TabType = 'home' | 'friends' | 'chats' | 'profile';
 interface DesktopSidebarProps {
   currentTab: TabType;
   onTabChange: (tab: TabType) => void;
-  onOpenNotifications: () => void;
 }
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   currentTab,
   onTabChange,
-  onOpenNotifications,
 }) => {
   const user = useAuthStore((state) => state.user);
   const requests = useFriendsStore((state) => state.requests);
   const conversations = useFriendsStore((state) => state.conversations);
-  const notifications = useFriendsStore((state) => state.notifications);
   const { resolvedTheme, toggleTheme } = useThemeStore();
 
   const totalUnreadChats = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
-  const unreadNotifs = notifications.filter((n) => !n.isRead).length;
 
   const navItems: { id: TabType; label: string; icon: any; badge?: number }[] = [
     { id: 'home', label: 'Home', icon: Home },
@@ -39,16 +35,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         {/* Brand Header */}
         <div className="flex items-center justify-between mb-8 px-2">
           <NexoLogo size="md" />
-          <button
-            onClick={onOpenNotifications}
-            className="relative p-2 rounded-2xl hover:bg-purple-100/60 dark:hover:bg-purple-900/30 text-[#74707A] dark:text-[#AAA3B0] transition-colors btn-press"
-            title="Notifications"
-          >
-            <Bell className="w-5 h-5" />
-            {unreadNotifs > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
-            )}
-          </button>
         </div>
 
         {/* Main Navigation */}

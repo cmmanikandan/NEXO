@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Shield,
-  Bell,
   Moon,
   Globe,
   Ban,
@@ -20,7 +19,6 @@ interface SettingsPageProps {
   onBack: () => void;
   onOpenPrivacy: () => void;
   onOpenBlockedUsers: () => void;
-  onOpenNotifications: () => void;
   onOpenTerms: () => void;
   onOpenSafetyCenter: () => void;
   onOpenGuidelines: () => void;
@@ -31,7 +29,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onBack,
   onOpenPrivacy,
   onOpenBlockedUsers,
-  onOpenNotifications,
   onOpenTerms,
   onOpenSafetyCenter,
   onOpenGuidelines,
@@ -115,23 +112,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 Active
               </span>
             </div>
-
-            {/* Notifications */}
-            <button
-              onClick={onOpenNotifications}
-              className="w-full flex items-center justify-between p-4 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition-colors text-left btn-press"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 flex items-center justify-center shrink-0">
-                  <Bell className="w-5 h-5 text-[#8B3FA3] dark:text-[#C084FC]" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-[#17131A] dark:text-white">Notifications</p>
-                  <p className="text-xs text-[#74707A] dark:text-[#AAA3B0]">Manage alerts and activity</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-gray-400" />
-            </button>
 
             {/* Privacy */}
             <button

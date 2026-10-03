@@ -26,7 +26,6 @@ import { ChatsListPage } from './pages/ChatsListPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { EditProfilePage } from './pages/EditProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
-import { NotificationsPage } from './pages/NotificationsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { BlockedUsersPage } from './pages/BlockedUsersPage';
 import { TermsPage } from './pages/TermsPage';
@@ -44,7 +43,6 @@ type ViewType =
   | 'friend_chat'
   | 'edit_profile'
   | 'settings'
-  | 'notifications'
   | 'privacy'
   | 'blocked_users'
   | 'terms'
@@ -443,19 +441,10 @@ export const App: React.FC = () => {
         onBack={goBack}
         onOpenPrivacy={() => navigateTo('privacy')}
         onOpenBlockedUsers={() => navigateTo('blocked_users')}
-        onOpenNotifications={() => navigateTo('notifications')}
         onOpenTerms={() => navigateTo('terms')}
         onOpenSafetyCenter={() => navigateTo('safety_center')}
         onOpenGuidelines={() => navigateTo('guidelines')}
         onOpenHelpSupport={() => navigateTo('help_support')}
-      />
-    );
-  }
-
-  if (view === 'notifications') {
-    return renderFullPage(
-      <NotificationsPage
-        onBack={goBack}
       />
     );
   }
@@ -537,14 +526,12 @@ export const App: React.FC = () => {
       <TopMobileHeader
         currentTab={currentTab}
         onTabChange={(tab) => navigateTab(tab)}
-        onOpenNotifications={() => navigateTo('notifications')}
       />
 
       {/* Desktop Responsive Sidebar */}
       <DesktopSidebar
         currentTab={currentTab}
         onTabChange={(tab) => navigateTab(tab)}
-        onOpenNotifications={() => navigateTo('notifications')}
       />
 
       {/* Main Content Area */}
