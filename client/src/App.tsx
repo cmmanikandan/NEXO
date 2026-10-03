@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from './store/useAuthStore';
 import { useChatStore } from './store/useChatStore';
 import { useFriendsStore } from './store/useFriendsStore';
@@ -340,7 +340,7 @@ export const App: React.FC = () => {
   ]);
 
   // Handle splash loaded - Check onboarding and profile wizard
-  const handleSplashLoaded = () => {
+  const handleSplashLoaded = useCallback(() => {
     const authState = useAuthStore.getState();
     const userId = authState.user?.id || '';
     const isOnboarded = authState.hasCompletedOnboarding || localStorage.getItem('nexo_onboarded') === 'true';
@@ -355,7 +355,7 @@ export const App: React.FC = () => {
     } else {
       setView('main');
     }
-  };
+  }, []);
 
   const handleStartMatching = () => {
     setView('random_chat');

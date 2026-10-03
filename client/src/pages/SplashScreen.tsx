@@ -11,6 +11,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
   const initAuth = useAuthStore((state) => state.initAuth);
   const [isExiting, setIsExiting] = useState(false);
   const dismissedRef = useRef(false);
+  const onLoadedRef = useRef(onLoaded);
+
+  useEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
 
   useEffect(() => {
     let fallbackTimer: ReturnType<typeof setTimeout>;
@@ -21,35 +26,37 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
       dismissedRef.current = true;
       setIsExiting(true);
       exitTimer = setTimeout(() => {
-        onLoaded();
+        onLoadedRef.current();
       }, 180);
     };
 
-    // Hard ceiling: Splash screen will NEVER delay longer than 1200ms
+    // Hard ceiling: Splash screen will NEVER delay longer than 750ms
     fallbackTimer = setTimeout(() => {
       dismiss();
-    }, 1200);
+    }, 750);
 
     const run = async () => {
-      // 650ms min presentation ensures smooth brand animation without annoying wait
-      const minDisplayPromise = new Promise((resolve) => setTimeout(resolve, 650));
+      // 450ms min presentation ensures smooth brand animation without annoying wait
+      const minDisplayPromise = new Promise((resolve) => setTimeout(resolve, 450));
       const authPromise = initAuth().catch((err) => {
         console.warn('Splash auth background warning:', err);
       });
 
-      // Dismiss as soon as both min animation time and auth finish
-      await Promise.all([minDisplayPromise, authPromise]);
+      // Dismiss as soon as both min animation time and auth finish (capped at 750ms)
+      await Promise.all([
+        minDisplayPromise,
+        Promise.race([authPromise, new Promise((resolve) => setTimeout(resolve, 750))]),
+      ]);
       dismiss();
     };
 
     run();
 
     return () => {
-      dismissedRef.current = true;
       clearTimeout(fallbackTimer);
       clearTimeout(exitTimer);
     };
-  }, [initAuth, onLoaded]);
+  }, [initAuth]);
 
   // Tap-to-enter skip handler for immediate bypass
   const handleTapToEnter = () => {
@@ -57,8 +64,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onLoaded }) => {
       dismissedRef.current = true;
       setIsExiting(true);
       setTimeout(() => {
-        onLoaded();
-      }, 120);
+        onLoadedRef.current();
+      }, 100);
     }
   };
 

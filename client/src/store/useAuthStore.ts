@@ -65,6 +65,8 @@ if (initialCached.user) {
   useProfileCache.getState().upsertProfile(initialCached.user);
 }
 
+let inFlightAuthPromise: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: initialCached.user,
   token: initialCached.token,
@@ -75,137 +77,177 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   termsStatus: null,
 
   initAuth: async () => {
-    const hadInitialProfile = Boolean(get().user);
+    if (inFlightAuthPromise) {
+      return inFlightAuthPromise;
+    }
 
-    try {
-      if (!hadInitialProfile) {
-        set({ isLoading: true });
-      }
-
-      // 1. Get anonymous token (Firebase Anonymous Auth with fast timeout)
-      const { token } = await getAnonymousToken();
-      api.setToken(token);
-
-      // 2. Fetch server profile with 3000ms timeout to avoid blocking on Render cold-start
-      const res = await api.getProfile(3000);
-      const profile = res.profile;
-
-      // Always cache latest profile and token for instantaneous reload
-      localStorage.setItem('nexo_cached_user', JSON.stringify(profile));
-      localStorage.setItem(`nexo_cached_profile_${profile.id}`, JSON.stringify(profile));
-      localStorage.setItem(`nexo_cached_profile_${token}`, JSON.stringify(profile));
-      localStorage.setItem('nexo_anon_token', token);
-
-      localStorage.setItem(`nexo_terms_accepted_${profile.id}`, CURRENT_TERMS_VERSION);
-      localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
-      api.acceptTerms(CURRENT_TERMS_VERSION).catch(() => {});
-
-      const activeTermsStatus: TermsAcceptanceInfo = {
-        accepted: true,
-        isAccepted: true,
-        termsVersion: CURRENT_TERMS_VERSION,
-        acceptedAt: profile.termsAcceptedAt || new Date().toISOString(),
-        currentVersion: CURRENT_TERMS_VERSION,
-        requiresUpdate: false,
-      };
-
-      profile.termsAccepted = true;
-      profile.termsVersion = CURRENT_TERMS_VERSION;
-      profile.termsAcceptedAt = activeTermsStatus.acceptedAt;
-
-      set({
-        user: profile,
-        token,
-        termsStatus: activeTermsStatus,
-        isLoading: false,
-        isInitialized: true,
-      });
-
-      // Seed the global profile cache with own profile
-      useProfileCache.getState().upsertProfile({
-        id: profile.id,
-        anonymousNumber: profile.anonymousNumber,
-        displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl,
-        bio: profile.bio,
-        interests: profile.interests,
-      });
-
-      // 4. Connect & Register with Socket.IO
-      registerWithSocket(profile, token);
-    } catch (err) {
-      console.warn('Network auth initialization delayed/offline, activating instant cached/local session:', err);
-
-      // Graceful fallback for instant launch
+    inFlightAuthPromise = (async () => {
       const currentUser = get().user;
-      let localToken = get().token || localStorage.getItem('nexo_anon_token');
-      if (!localToken) {
-        localToken = `local-${Math.floor(1000 + Math.random() * 9000)}-${Date.now()}`;
-        localStorage.setItem('nexo_anon_token', localToken);
-      }
-      api.setToken(localToken);
+      const hadInitialProfile = Boolean(currentUser);
 
-      let fallbackUser: UserProfile = currentUser || {
-        id: localToken,
-        anonymousNumber: Math.floor(1000 + Math.random() * 9000),
-        displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
-        avatarUrl: 'M1',
-        bio: 'Just here to meet interesting people.',
-        interests: ['🎮 Gaming', '🎵 Music'],
-        termsAccepted: true,
-        termsVersion: CURRENT_TERMS_VERSION,
-        termsAcceptedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      if (!currentUser) {
-        const cached = localStorage.getItem('nexo_cached_user') || localStorage.getItem(`nexo_cached_profile_${localToken}`);
-        if (cached) {
+      // Fast-path: If user is already cached locally, activate immediately without waiting for server response
+      if (hadInitialProfile && currentUser) {
+        let activeToken = get().token || localStorage.getItem('nexo_anon_token');
+        if (!activeToken) {
           try {
-            fallbackUser = { ...fallbackUser, ...JSON.parse(cached) };
-          } catch (e) {
-            // ignore
+            const anon = await getAnonymousToken();
+            activeToken = anon.token;
+          } catch {
+            activeToken = currentUser.id;
           }
         }
+        api.setToken(activeToken);
+        set({ isInitialized: true, isLoading: false, token: activeToken });
+        registerWithSocket(currentUser, activeToken);
+
+        // Background non-blocking sync with server once Render is awake
+        api.getProfile(4000).then((res) => {
+          if (res?.profile) {
+            const profile = res.profile;
+            localStorage.setItem('nexo_cached_user', JSON.stringify(profile));
+            localStorage.setItem(`nexo_cached_profile_${profile.id}`, JSON.stringify(profile));
+            useProfileCache.getState().upsertProfile(profile);
+            set({ user: profile });
+          }
+        }).catch(() => {
+          // Silently ignore background sync delay/offline
+        });
+
+        return;
       }
 
-      localStorage.setItem('nexo_cached_user', JSON.stringify(fallbackUser));
-      localStorage.setItem(`nexo_cached_profile_${fallbackUser.id}`, JSON.stringify(fallbackUser));
-      localStorage.setItem(`nexo_terms_accepted_${fallbackUser.id}`, CURRENT_TERMS_VERSION);
-      localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
+      try {
+        set({ isLoading: true });
 
-      fallbackUser.termsAccepted = true;
-      fallbackUser.termsVersion = CURRENT_TERMS_VERSION;
+        // 1. Get anonymous token (Firebase Anonymous Auth with fast timeout)
+        const { token } = await getAnonymousToken();
+        api.setToken(token);
 
-      set({
-        user: fallbackUser,
-        token: localToken,
-        termsStatus: {
+        // 2. Fetch server profile with 1500ms fast timeout to avoid blocking on Render cold-start
+        const res = await api.getProfile(1500);
+        const profile = res.profile;
+
+        // Always cache latest profile and token for instantaneous reload
+        localStorage.setItem('nexo_cached_user', JSON.stringify(profile));
+        localStorage.setItem(`nexo_cached_profile_${profile.id}`, JSON.stringify(profile));
+        localStorage.setItem(`nexo_cached_profile_${token}`, JSON.stringify(profile));
+        localStorage.setItem('nexo_anon_token', token);
+
+        localStorage.setItem(`nexo_terms_accepted_${profile.id}`, CURRENT_TERMS_VERSION);
+        localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
+        api.acceptTerms(CURRENT_TERMS_VERSION).catch(() => {});
+
+        const activeTermsStatus: TermsAcceptanceInfo = {
           accepted: true,
           isAccepted: true,
           termsVersion: CURRENT_TERMS_VERSION,
-          acceptedAt: fallbackUser.termsAcceptedAt || new Date().toISOString(),
+          acceptedAt: profile.termsAcceptedAt || new Date().toISOString(),
           currentVersion: CURRENT_TERMS_VERSION,
           requiresUpdate: false,
-        },
-        isLoading: false,
-        isInitialized: true,
-      });
+        };
 
-      // Seed profile cache with fallback profile
-      useProfileCache.getState().upsertProfile({
-        id: fallbackUser.id,
-        anonymousNumber: fallbackUser.anonymousNumber,
-        displayName: fallbackUser.displayName,
-        avatarUrl: fallbackUser.avatarUrl,
-        bio: fallbackUser.bio,
-        interests: fallbackUser.interests,
-      });
+        profile.termsAccepted = true;
+        profile.termsVersion = CURRENT_TERMS_VERSION;
+        profile.termsAcceptedAt = activeTermsStatus.acceptedAt;
 
-      // Ensure socket is connected and registered even in fallback mode
-      registerWithSocket(fallbackUser, localToken);
-    }
+        set({
+          user: profile,
+          token,
+          termsStatus: activeTermsStatus,
+          isLoading: false,
+          isInitialized: true,
+        });
+
+        // Seed the global profile cache with own profile
+        useProfileCache.getState().upsertProfile({
+          id: profile.id,
+          anonymousNumber: profile.anonymousNumber,
+          displayName: profile.displayName,
+          avatarUrl: profile.avatarUrl,
+          bio: profile.bio,
+          interests: profile.interests,
+        });
+
+        // 4. Connect & Register with Socket.IO
+        registerWithSocket(profile, token);
+      } catch (err) {
+        console.warn('Network auth initialization delayed/offline, activating instant cached/local session:', err);
+
+        // Graceful fallback for instant launch
+        const existingUser = get().user;
+        let localToken = get().token || localStorage.getItem('nexo_anon_token');
+        if (!localToken) {
+          localToken = `local-${Math.floor(1000 + Math.random() * 9000)}-${Date.now()}`;
+          localStorage.setItem('nexo_anon_token', localToken);
+        }
+        api.setToken(localToken);
+
+        let fallbackUser: UserProfile = existingUser || {
+          id: localToken,
+          anonymousNumber: Math.floor(1000 + Math.random() * 9000),
+          displayName: `Anonymous #${Math.floor(1000 + Math.random() * 9000)}`,
+          avatarUrl: 'M1',
+          bio: 'Just here to meet interesting people.',
+          interests: ['🎮 Gaming', '🎵 Music'],
+          termsAccepted: true,
+          termsVersion: CURRENT_TERMS_VERSION,
+          termsAcceptedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (!existingUser) {
+          const cached = localStorage.getItem('nexo_cached_user') || localStorage.getItem(`nexo_cached_profile_${localToken}`);
+          if (cached) {
+            try {
+              fallbackUser = { ...fallbackUser, ...JSON.parse(cached) };
+            } catch (e) {
+              // ignore
+            }
+          }
+        }
+
+        localStorage.setItem('nexo_cached_user', JSON.stringify(fallbackUser));
+        localStorage.setItem(`nexo_cached_profile_${fallbackUser.id}`, JSON.stringify(fallbackUser));
+        localStorage.setItem(`nexo_terms_accepted_${fallbackUser.id}`, CURRENT_TERMS_VERSION);
+        localStorage.setItem('nexo_terms_accepted', CURRENT_TERMS_VERSION);
+
+        fallbackUser.termsAccepted = true;
+        fallbackUser.termsVersion = CURRENT_TERMS_VERSION;
+
+        set({
+          user: fallbackUser,
+          token: localToken,
+          termsStatus: {
+            accepted: true,
+            isAccepted: true,
+            termsVersion: CURRENT_TERMS_VERSION,
+            acceptedAt: fallbackUser.termsAcceptedAt || new Date().toISOString(),
+            currentVersion: CURRENT_TERMS_VERSION,
+            requiresUpdate: false,
+          },
+          isLoading: false,
+          isInitialized: true,
+        });
+
+        // Seed profile cache with fallback profile
+        useProfileCache.getState().upsertProfile({
+          id: fallbackUser.id,
+          anonymousNumber: fallbackUser.anonymousNumber,
+          displayName: fallbackUser.displayName,
+          avatarUrl: fallbackUser.avatarUrl,
+          bio: fallbackUser.bio,
+          interests: fallbackUser.interests,
+        });
+
+        // Ensure socket is connected and registered even in fallback mode
+        registerWithSocket(fallbackUser, localToken);
+      }
+    })().finally(() => {
+      inFlightAuthPromise = null;
+    });
+
+    return inFlightAuthPromise;
   },
 
   acceptTerms: async (version = CURRENT_TERMS_VERSION) => {
